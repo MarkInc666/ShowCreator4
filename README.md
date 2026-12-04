@@ -93,6 +93,10 @@ GitHub Actions is configured to run tests on Windows and Linux using Python 3.13
 
 See [CHANGELOG.md](CHANGELOG.md) for the historical development notes.
 
-## Repository use and licensing
+## License
 
-This package is prepared for a private repository. No open-source license has been selected. Verify rights to distribute the legacy shapes, example shows, machine layouts and artwork before making the repository public.
+ShowCreator 4 is released under the MIT License.
+
+The source code, included shape images, example animations and project assets are available under the same license.
+
+See the [LICENSE](LICENSE) file for details.
