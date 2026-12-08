@@ -1,0 +1,22 @@
+{
+  "groups": {
+    "Inserts": {
+      "patterns": [
+        "rgb_*"
+      ],
+      "lights": []
+    },
+    "GI": {
+      "patterns": [
+        "*gi_*"
+      ],
+      "lights": []
+    },
+    "Flashers": {
+      "patterns": [
+        "*flasher*"
+      ],
+      "lights": []
+    }
+  }
+}

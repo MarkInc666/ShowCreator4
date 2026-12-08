@@ -1,0 +1,250 @@
+{
+  "segments": [
+    {
+      "name": "New segment",
+      "image_name": "gradient_circle.png",
+      "active": true,
+      "delaysteps": 0,
+      "duration": 858,
+      "startOn": false,
+      "EndOn": false,
+      "followprevious": false,
+      "start": {
+        "x": 108.268,
+        "y": 185.101,
+        "rot": 0,
+        "sc_x": 0.5,
+        "sc_y": 0.5,
+        "cl_r": 200,
+        "cl_g": 128,
+        "cl_b": 200,
+        "cl_a": 255
+      },
+      "end": {
+        "x": 290.64,
+        "y": 654.68,
+        "rot": 0,
+        "sc_x": 0.5,
+        "sc_y": 0.5,
+        "cl_r": 200,
+        "cl_g": 128,
+        "cl_b": 200,
+        "cl_a": 255
+      },
+      "easing": "Linear",
+      "locked": false,
+      "keyframes": [
+        {
+          "time": 0.5,
+          "pose": {
+            "x": 199.454,
+            "y": 419.8905,
+            "rot": 0.0,
+            "sc_x": 1.76268,
+            "sc_y": 1.76268,
+            "cl_r": 252,
+            "cl_g": 128.0,
+            "cl_b": 200.0,
+            "cl_a": 255.0
+          },
+          "easing": "Linear"
+        }
+      ]
+    },
+    {
+      "name": "reverse",
+      "image_name": "gradient_circle.png",
+      "active": true,
+      "delaysteps": 0,
+      "duration": 858,
+      "startOn": false,
+      "EndOn": false,
+      "followprevious": true,
+      "start": {
+        "x": 290.64,
+        "y": 654.68,
+        "rot": 0.0,
+        "sc_x": 0.5,
+        "sc_y": 0.5,
+        "cl_r": 200.0,
+        "cl_g": 128.0,
+        "cl_b": 200.0,
+        "cl_a": 255
+      },
+      "end": {
+        "x": 108.268,
+        "y": 185.101,
+        "rot": 0.0,
+        "sc_x": 0.5,
+        "sc_y": 0.5,
+        "cl_r": 200.0,
+        "cl_g": 128.0,
+        "cl_b": 200.0,
+        "cl_a": 255
+      },
+      "easing": "Linear",
+      "locked": false,
+      "keyframes": [
+        {
+          "time": 0.5,
+          "pose": {
+            "x": 199.454,
+            "y": 419.8905,
+            "rot": 0.0,
+            "sc_x": 1.76268,
+            "sc_y": 1.76268,
+            "cl_r": 252,
+            "cl_g": 128.0,
+            "cl_b": 200.0,
+            "cl_a": 255.0
+          },
+          "easing": "Linear"
+        }
+      ]
+    },
+    {
+      "name": "reverse copy",
+      "image_name": "gradient_circle.png",
+      "active": true,
+      "delaysteps": 0,
+      "duration": 858,
+      "startOn": false,
+      "EndOn": false,
+      "followprevious": false,
+      "start": {
+        "x": 109.36000000000001,
+        "y": 654.68,
+        "rot": -0.0,
+        "sc_x": -0.5,
+        "sc_y": 0.5,
+        "cl_r": 200.0,
+        "cl_g": 128.0,
+        "cl_b": 200.0,
+        "cl_a": 255
+      },
+      "end": {
+        "x": 291.73199999999997,
+        "y": 185.101,
+        "rot": -0.0,
+        "sc_x": -0.5,
+        "sc_y": 0.5,
+        "cl_r": 200.0,
+        "cl_g": 128.0,
+        "cl_b": 200.0,
+        "cl_a": 255
+      },
+      "easing": "Linear",
+      "locked": false,
+      "keyframes": [
+        {
+          "time": 0.5,
+          "pose": {
+            "x": 200.546,
+            "y": 419.8905,
+            "rot": -0.0,
+            "sc_x": -1.76268,
+            "sc_y": 1.76268,
+            "cl_r": 252,
+            "cl_g": 128.0,
+            "cl_b": 200.0,
+            "cl_a": 255.0
+          },
+          "easing": "Linear"
+        }
+      ]
+    },
+    {
+      "name": "New segment copy",
+      "image_name": "gradient_circle.png",
+      "active": true,
+      "delaysteps": 0,
+      "duration": 858,
+      "startOn": false,
+      "EndOn": false,
+      "followprevious": true,
+      "start": {
+        "x": 291.73199999999997,
+        "y": 185.101,
+        "rot": -0.0,
+        "sc_x": -0.5,
+        "sc_y": 0.5,
+        "cl_r": 200.0,
+        "cl_g": 128.0,
+        "cl_b": 200.0,
+        "cl_a": 255
+      },
+      "end": {
+        "x": 109.36000000000001,
+        "y": 654.68,
+        "rot": -0.0,
+        "sc_x": -0.5,
+        "sc_y": 0.5,
+        "cl_r": 200.0,
+        "cl_g": 128.0,
+        "cl_b": 200.0,
+        "cl_a": 255
+      },
+      "easing": "Linear",
+      "locked": false,
+      "keyframes": [
+        {
+          "time": 0.5,
+          "pose": {
+            "x": 200.546,
+            "y": 419.8905,
+            "rot": -0.0,
+            "sc_x": -1.76268,
+            "sc_y": 1.76268,
+            "cl_r": 252,
+            "cl_g": 128.0,
+            "cl_b": 200.0,
+            "cl_a": 255.0
+          },
+          "easing": "Linear"
+        }
+      ]
+    }
+  ],
+  "monitor": "monitors/monitor_combined.yaml",
+  "mode": "Colour",
+  "threshold": 16,
+  "blend": "Additive",
+  "show_version": 5,
+  "export_speed": 1.0,
+  "last_frame": "None",
+  "groups": {
+    "Inserts": {
+      "patterns": [
+        "rgb_*"
+      ],
+      "lights": []
+    },
+    "GI": {
+      "patterns": [
+        "*gi_*"
+      ],
+      "lights": []
+    },
+    "Flashers": {
+      "patterns": [
+        "*flasher*"
+      ],
+      "lights": []
+    }
+  },
+  "group_monitor": "monitors/monitor_combined.yaml",
+  "group_states": {},
+  "light_states": {},
+  "machine": "",
+  "comment": "",
+  "metadata": {
+    "version": true,
+    "date": true,
+    "project": true,
+    "stats": true,
+    "groups": true
+  },
+  "workspace": true,
+  "background": {},
+  "current_set": "animations/Animation.scset"
+}

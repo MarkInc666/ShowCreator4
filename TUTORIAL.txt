@@ -1,0 +1,66 @@
+# 1. Getting started
+The main panels are arranged left to right: Segments, Segment Properties, Colour / Opacity, Playfield. The shape thumbnail in Segment Properties opens the image picker; selecting an image closes it. Export groups are below the colour pickers and Swap colours button. Scroll the colour panel if needed.
+
+ShowCreator creates spatial light shows by moving coloured PNG shapes over a pinball machine's LED layout. The monitor determines where the lights are; the background photo is a visual reference only.
+
+Use Project > Open project to select the included projects/NBX folder, or Project > New project to start your own. Choose a machine profile or a custom monitor YAML when prompted. Save the project into its own folder. Use Background… to choose a cropped top-down photo and adjust brightness and opacity.
+
+# 2. Your first colour sweep
+1. Select the first segment in the left-hand list, or click Add.
+2. Click Change image in Segment Properties and pick a shape from the pop-up library, such as a gradient square or circle.
+3. Set Duration to 30 frames (0.990 seconds) and leave Delay at 0. Enable the segment.
+4. Select Edit on playfield in the Start pose panel. Drag the shape to the left of the playfield. Use the wheel to scale it. Set the R, G and B controls to the desired colour and A to 255.
+5. With Pose 1 set to Start and Pose 2 set to End, select 1 → 2 to copy the starting pose. Select End in the Pose 2 dropdown and choose Edit on playfield in the right panel. Drag the shape to the right.
+6. Choose Current segment and click Play to see the sweep. Click Edit to return to editing. Adjust the size or duration if necessary.
+7. Choose Full animation and click Play to see the complete animation, then Project > Save project (Ctrl+S).
+
+# 3. Pose controls
+Each pose stores X/Y position in legacy playfield coordinates, rotation in degrees, horizontal and vertical scale, RGB colour and opacity (A). A=0 is transparent, A=255 is fully opaque. Type a value and press Enter or leave the field to commit it. The dedicated Colour / Opacity panel stacks Pose 1 above Pose 2, following their independent selectors. Drag the coloured sliders or use Choose and Colour presets…. Swap colours is below the colour pickers, followed by Export groups.
+
+Use the radio button in the desired pose panel to select which pose you edit on the playfield. Mouse wheel scales the shape; Shift+wheel rotates it; Ctrl+wheel zooms the view. Zoom out to 12.5% of fit size to see shapes outside the playfield. Middle/right drag pans freely, including outside the playfield. Click Fit to restore the centered 100% view. The Shape overlay and Path toggles control visual guides, not the exported animation.
+
+1 → 2 and 2 → 1 copy the displayed poses. Swap poses exchanges their geometry and RGBA, leaving keyframe timing and easing intact. Reverse reverses the entire animation, including keyframes and easing. Swap colours exchanges only the displayed poses’ RGB and opacity values. Mirror offers pose and whole-segment mirroring.
+
+# 4. Add intermediate keyframes
+Start and End are always present. For an animation that changes direction or colour halfway through, click Keyframes…, enter 50 in Position %, choose easing, and click Add. This samples the current pose at that point. Select the row and click Edit pose. The active pose panel now edits the 50% pose. Move it on the playfield and change its colour. Choose Current segment and click Play to preview.
+
+Add more keyframes at unique percentages between 0 and 100. Select a row, enter a different percentage and use Move / easing to reposition it or change its incoming easing. Duplicate copies the selected pose to a different percentage. Delete removes it. Either pose dropdown can select Start, End or any intermediate keyframe. Use its arrows to step between poses. Choosing the other panel’s pose exchanges the panel selections without editing the animation. Left-click a Start, End or intermediate timeline diamond to select Pose 1 (gold); right-click to select Pose 2 (cyan). Hover over a diamond for its name and timeline time. The colour panels follow the same selectors.
+
+Easing describes how motion progresses FROM the previous pose INTO this pose. The main easing selector applies to End. Linear is constant-rate interpolation; Ease in starts slowly, Ease out finishes slowly, Ease in/out does both. Adding a keyframe to an eased interval can alter that interval's motion. Percentages scale with segment duration.
+
+# 5. Timing and combining segments
+Duration and delay can be edited in frames or seconds; seconds round to the nearest 33 ms frame. Delay is in frames, with 0 and 1 both starting immediately relative to the scheduling base. Follow previous schedules a segment after the preceding enabled segment in list order (skipping disabled segments); otherwise it is scheduled relative to the start of the animation. Show during delay displays the start pose before motion begins. Hold end pose keeps the final pose visible during the remaining animation. Disabled segments do not render. Use the Locked/Unlocked toggle beside SEGMENT PROPERTIES to protect a segment from edits.
+
+Add another segment and use a different shape and colour. Leave Follow previous off to overlap the first segment, or turn it on to create a sequence. Drag timeline bars to change delay, drag edges above or below the diamonds to resize, and drag track names to reorder. Zoom to inspect a dense timeline. Choose Frames, Seconds or Both for ruler labels. Click or drag the ruler, or drag the playback scrubber to inspect a frame. At the full duration endpoint, the last rendered frame is held for inspection; this does not add an export frame. Use Fit tracks to resize the timeline area.
+
+# 6. Preview and reuse
+Choose Full animation to preview all enabled segments, Current segment to preview one, or Selected segments to preview a subset. Loop repeats playback. Pause freezes the preview; Edit returns to editing. Preview speed does not affect export speed.
+
+Select segments in the list (Shift-click for a range). To rename a single unlocked segment, double-click its list row, press F2, right-click and choose Rename segment, or edit Name in Segment Properties. Press Enter to commit the name field. Use Duplicate, Remove, Move up/down, Copy and Paste. The Selection menu contains additional commands. Ctrl+Z and Ctrl+Y undo and redo recorded edits.
+
+The hierarchy is Project > Animation > Segment. A project holds machine configuration, playfield, monitor, light groups and shared assets. An animation is the collection of timed segments; a show is the exported YAML. Use Animation > New animation to start fresh without changing the machine. Save animation writes the named animation; Save animation as creates an independent copy. Animation > Rename animation changes the current saved animation name without saving pending segment edits. Duplicate animation saves the working animation (including pending edits) as an independent copy and selects it. Delete animation permanently removes the current saved animation after confirmation and leaves an empty editor; exported shows and shapes are retained. Switch between saved animations with the selector above the playfield. If edits are unsaved, choose Save, Discard or Cancel. Project > Save project (Ctrl+S) saves machine settings, active animation and the project manifest. Save animation alone leaves project settings and the active-animation choice pending until Save project. Save selection as animation and Segment > Save segment make reusable copies. The Animation library browses global and project assets. New files go to animations/; existing sets/ and .scset files remain readable. Saving a legacy animation creates a new native copy, leaving the original intact. Back up the whole project folder.
+
+# 7. Light groups and exporting
+Machine > Light groups… manages named groups and individual lights. Visibility controls preview; Export enabled controls inclusion in the exported show. The quick group checkboxes change export inclusion. Groups can overlap, so the last action on a shared light wins. Mixed means only some lights in a group are enabled.
+
+Open Export > Output settings… to set mode, blend, show version, threshold, export speed, last frame and metadata. Colour produces coloured output; B/W and Transparent use threshold-based processing. Additive and Mask determine how shapes combine. Threshold controls dim-output filtering in the relevant modes. Last frame None adds no extra frame; Blank emits black; Transparent emits stop commands. Choose the format and speed appropriate for the target game. Add a comment if desired.
+
+Use Export > Export MPF show… to save YAML. Export and play show… previews the actual exported data. Playback > Open YAML show… previews an existing show without changing the working animation. The YAML player supports concrete RGB and stop commands, not arbitrary MPF device actions, tags, tokens or fades. Use speed 30 for legacy frame-based shows and 1 for real-time MPF shows. Verify the result on the target machine before release.
+
+# 8. Recovery and troubleshooting
+Autosave captures committed unsaved edits every 30 seconds outside modal dialogs. Project > Save recovery snapshot now captures them immediately. It does not overwrite your saved project. After a crash, restart the same checkout and accept the recovery prompt, then explicitly save. Recovery is not an asset backup and does not restore undo history.
+
+If the shape does not appear, check Enabled, opacity, scale, position, selected pose and Shape overlay. If no lights appear, check the monitor layout and light visibility. If export is missing lights, check export inclusion, threshold and timing. If a project is moved, move the entire folder so relative asset paths remain valid.
+
+# 9. Keyboard and mouse reference
+F1: Open this tutorial
+Ctrl+S: Save project
+Ctrl+Z / Ctrl+Y: Undo / redo
+Segment list Ctrl+A / Ctrl+C / Ctrl+V: Select all / copy / paste
+Wheel over playfield: Scale shape
+Shift+wheel: Rotate shape
+Ctrl+wheel: Zoom playfield
+Middle/right drag: Pan playfield
+Help > Hover tooltips: Toggle hover assistance for the current session
+
+Playback transport: choose Full animation, Current segment (solo), or Selected segments. Use the six icon buttons for first frame, previous frame, play/pause, stop/edit, next frame and last frame. Play resumes from the paused frame (or restarts at the end). From Edit, stepping shows frame zero first. Manual steps and jumps pause and clamp at the scope boundaries even when Loop is enabled. Select 1× in the Speed dropdown to restore normal speed.

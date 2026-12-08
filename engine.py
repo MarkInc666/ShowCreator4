@@ -40,15 +40,42 @@ class Segment:
     easing: str = 'Linear'
     locked: bool = False
 
+    keyframes: list = field(default_factory=list)
+
     def __post_init__(self):
         for p in (self.start,self.end): p.setdefault('cl_a',255)
+        for k in self.keyframes:
+            k['pose'].setdefault('cl_a',255)
+            k.setdefault('easing','Linear')
+            if not 0 < k['time'] < 1 or not all(math.isfinite(float(k['pose'][f])) for f in FIELDS):
+                raise ValueError('Invalid intermediate keyframe')
+            if k['easing'] not in ('Linear','Ease in','Ease out','Ease in/out'):
+                raise ValueError('Invalid keyframe easing')
+        self.keyframes.sort(key=lambda k:k['time'])
+        if len({k['time'] for k in self.keyframes}) != len(self.keyframes):
+            raise ValueError('Duplicate keyframe times')
 
     def pose(self, t):
         t = max(0.,min(1.,t))
-        if self.easing == 'Ease in': t = t*t
-        elif self.easing == 'Ease out': t = 1-(1-t)**2
-        elif self.easing == 'Ease in/out': t = t*t*(3-2*t)
-        return {k:self.start[k]+(self.end[k]-self.start[k])*t for k in FIELDS}
+        points=[(0.,self.start,None)]+[(k['time'],k['pose'],k['easing']) for k in self.keyframes]+[(1.,self.end,self.easing)]
+        for (lo,a,_),(hi,b,easing) in zip(points,points[1:]):
+            if t <= hi:
+                u=(t-lo)/(hi-lo)
+                if easing == 'Ease in': u = u*u
+                elif easing == 'Ease out': u = 1-(1-u)**2
+                elif easing == 'Ease in/out': u = u*u*(3-2*u)
+                return {k:a[k]+(b[k]-a[k])*u for k in FIELDS}
+
+    def swap_endpoint_colours(self):
+        for field in ('cl_r','cl_g','cl_b','cl_a'):
+            self.start[field], self.end[field] = self.end[field], self.start[field]
+
+    def reverse_poses(self):
+        flip=lambda e: {'Ease in':'Ease out','Ease out':'Ease in'}.get(e,e)
+        incoming=[k['easing'] for k in self.keyframes]+[self.easing]
+        self.start,self.end=self.end,self.start
+        self.keyframes=[dict(time=round(1-k['time'],12),pose=k['pose'],easing=flip(e)) for k,e in zip(reversed(self.keyframes),reversed(incoming[1:]))]
+        self.easing=flip(incoming[0])
 
 @dataclass
 class Project:
@@ -158,24 +185,24 @@ def load_lights(path):
 
 
 def schedule(segments):
-    """Legacy delay counts and follow-all-previous completion, in frames."""
-    rows=[]; latest=0
+    """Schedule in frames, following the preceding enabled segment in list order."""
+    rows=[]; latest=0; previous_end=0
     for s in segments:
         if not s.active: continue
-        base=latest if s.followprevious else 0
+        base=previous_end if s.followprevious else 0
         start=base+max(0,s.delaysteps-1)
         n=max(1,s.duration//STEP_MS)
         end=start+n
-        rows.append((s,base,start,end)); latest=max(latest,end)
+        rows.append((s,base,start,end)); previous_end=end; latest=max(latest,end)
     return rows, latest
 
 
 def subset_segments(segments, indices, rebase=True):
     """Copy selected segments with independent absolute frame timing."""
-    wanted=set(indices); result=[]; latest=0; starts=[]
+    wanted=set(indices); result=[]; previous_end=0; starts=[]
     for i,s in enumerate(segments):
-        start=(latest if s.followprevious else 0)+max(0,s.delaysteps-1)
-        if s.active: latest=max(latest,start+max(1,s.duration//STEP_MS))
+        start=(previous_end if s.followprevious else 0)+max(0,s.delaysteps-1)
+        if s.active: previous_end=start+max(1,s.duration//STEP_MS)
         if i in wanted: result.append(copy.deepcopy(s)); starts.append(start)
     offset=min(starts,default=0) if rebase else 0
     for s,start in zip(result,starts):
@@ -184,7 +211,7 @@ def subset_segments(segments, indices, rebase=True):
 
 
 def save_component(path, segments, kind):
-    if kind not in ('segment','set') or not segments or (kind=='segment' and len(segments)!=1):
+    if kind not in ('segment','set') or (kind=='segment' and len(segments)!=1):
         raise ValueError('Invalid component selection')
     Path(path).write_text(json.dumps({'format':'showcreator-'+kind,'version':1,'segments':[asdict(s) for s in segments]},indent=2),encoding='utf-8')
 
@@ -196,7 +223,7 @@ def load_component(path):
     if data.get('format') not in ('showcreator-segment','showcreator-set') or data.get('version')!=1:
         raise ValueError('Not a supported native segment or set file')
     segs=[Segment(**s) for s in data['segments']]
-    if not segs or (data['format']=='showcreator-segment' and len(segs)!=1): raise ValueError('Invalid component contents')
+    if (data['format']=='showcreator-segment' and len(segs)!=1): raise ValueError('Invalid component contents')
     for s in segs:
         if s.duration<STEP_MS or s.delaysteps<0 or not all(math.isfinite(float(p[k])) for p in (s.start,s.end) for k in FIELDS): raise ValueError('Invalid segment timing or pose')
     return segs
@@ -347,7 +374,7 @@ class Renderer:
         header=[f'#show_version={project.show_version}']
         def add(label, value):
             header.extend('# '+line for line in (label+str(value)).splitlines())
-        if project.metadata.get('version'): add('Generated by ', 'ShowCreator 4 v0.30')
+        if project.metadata.get('version'): add('Generated by ', 'ShowCreator 4 v0.32.17')
         if project.metadata.get('date'): add('Exported: ',datetime.now().astimezone().isoformat(timespec='seconds'))
         if project.metadata.get('project'): add('Project: ',project_name)
         if project.metadata.get('stats'):

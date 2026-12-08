@@ -1,0 +1,81 @@
+{
+  "segments": [
+    {
+      "name": "New segment",
+      "image_name": "gradient_circle.png",
+      "active": true,
+      "delaysteps": 0,
+      "duration": 1023,
+      "startOn": false,
+      "EndOn": false,
+      "followprevious": false,
+      "start": {
+        "x": 200,
+        "y": 350,
+        "rot": 0,
+        "sc_x": 0.5,
+        "sc_y": 0.5,
+        "cl_r": 200,
+        "cl_g": 128,
+        "cl_b": 200,
+        "cl_a": 255
+      },
+      "end": {
+        "x": 200,
+        "y": 350,
+        "rot": 0,
+        "sc_x": 0.5,
+        "sc_y": 0.5,
+        "cl_r": 200,
+        "cl_g": 128,
+        "cl_b": 200,
+        "cl_a": 255
+      },
+      "easing": "Linear",
+      "locked": false,
+      "keyframes": []
+    }
+  ],
+  "monitor": "monitors/monitor_combined.yaml",
+  "mode": "Colour",
+  "threshold": 16,
+  "blend": "Additive",
+  "show_version": 5,
+  "export_speed": 1.0,
+  "last_frame": "None",
+  "groups": {
+    "Inserts": {
+      "patterns": [
+        "rgb_*"
+      ],
+      "lights": []
+    },
+    "GI": {
+      "patterns": [
+        "*gi_*"
+      ],
+      "lights": []
+    },
+    "Flashers": {
+      "patterns": [
+        "*flasher*"
+      ],
+      "lights": []
+    }
+  },
+  "group_monitor": "monitors/monitor_combined.yaml",
+  "group_states": {},
+  "light_states": {},
+  "machine": "",
+  "comment": "",
+  "metadata": {
+    "version": true,
+    "date": true,
+    "project": true,
+    "stats": true,
+    "groups": true
+  },
+  "workspace": true,
+  "background": {},
+  "current_set": "animations/Animation.scset"
+}

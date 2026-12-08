@@ -1,6 +1,102 @@
+## v0.32.17 — Compact playback transport
+- Six icon buttons, shared playback scope, play/pause resume, and first/last frame jumps. Remove redundant speed reset button.
+
+## v0.32.16 — Frame stepping
+- Add forward and backward single-frame preview controls. Preserve preview scope and clamp at timeline boundaries.
+
+## v0.32.15 — Timing and lock toggle
+- Frame and second timing inputs, frame-aware playback and timeline ruler.
+- Lock toggle in the Segment Properties header.
+
+## v0.32.14 — Export groups layout
+
+- Move Export groups below the colour pickers and Swap colours, leaving playback and segment controls on the left. Make the colour column vertically scrollable.
+
+## v0.32.13 — Follow previous timing
+
+- Follow the preceding enabled segment in list order, not the latest end of all earlier segments.
+- Preserve overall duration and use the same timing for copied subsets. Existing linked animations may change timing.
+
+## v0.32.12 — Animation management
+
+- Rename, duplicate and delete the current project animation.
+- Repair saved manifest references on rename/delete; retain exported shows and assets.
+
+## v0.32.11 — Direct timeline pose selection
+
+- Left-click diamonds for Pose 1; right-click for Pose 2.
+- Gold and cyan identify the editors, timeline markers and playfield outlines.
+- Hover over a diamond for pose name and timing.
+
+## v0.32.10 — Timeline pose diamonds
+
+- Add selectable Start and End diamonds to every enabled segment.
+- Preserve edge resizing above and below the diamonds; highlight both selected poses.
+
+## v0.32.9 — Independent pose selectors
+
+- Select any two distinct poses, with synchronized colour controls and playfield outlines.
+- Copy and swap selected poses or colours independently of full animation reversal.
+- Timeline keyframe clicks target the active editor.
+
+## v0.32.8 — Vertical colour panel
+
+- Move Start and End/keyframe RGBA controls to a dedicated vertical panel between Segment Properties and Playfield.
+- Move Swap colours into the colour panel; retain pose tools and existing colour behavior.
+- Remember four-panel layout widths; ignore older three-panel widths.
+
+## v0.32.7 — Timeline endpoint
+
+- Scrub through the full duration, holding the last rendered frame at the endpoint without adding an export frame.
+- Drag the timeline ruler to scrub continuously. Non-looping preview stops at the duration endpoint.
+
+## v0.32.6 — Workspace cleanup
+
+- Arrange Segments, Segment Properties and Playfield left to right.
+- Move shape selection to an on-demand picker with a current shape thumbnail.
+- Retain export group controls in the segment column. Remove the redundant rename button.
+- Ignore obsolete four-panel sash preferences.
+
+## v0.32.5 — Segment naming
+- Add explicit Rename segment button, menu, F2 and double-click; new segments receive numbered names.
+- Keep names in existing project/component format and support undo.
+
+## v0.32.4 — Swap endpoint colours
+- Add an undoable Start/End RGBA-only swap to the pose toolbar and Segment menu. Intermediate keyframes and geometry remain unchanged.
+
+## v0.32.3 — Project / animation / segment hierarchy
+
+- Project and Animation menus, active animation selector and hierarchy labels.
+- Separate Save Animation and Save Animation As; Save Project persists the current animation and machine settings.
+- New `animations/` directories; legacy `sets/` remain readable.
+- Save/discard/cancel on animation switching, immediate recovery snapshot refresh, and independent animation copies.
+- Updated tutorial, tooltips and regression tests.
+
 # ShowCreator 4 — Development history
 
 Historical release notes retained from the original README. Earlier descriptions may have been superseded by later releases.
+
+## v0.32.2 — Extended playfield view
+
+- Zoom below fit size to 12.5%, render shapes outside the playfield, and pan freely. Fit resets the view. No changes to animation or export geometry.
+
+## v0.32.1 — Contextual help
+
+- Added delayed hover tooltips, an offline tutorial viewer (F1), and a session tooltip toggle.
+
+## v0.32 — intermediate keyframes
+
+- Optional intermediate poses with relative timing and per-interval easing.
+- Keyframe management, timeline diamonds and editing through existing pose controls.
+- Shared preview/export interpolation; reverse and mirror support all poses.
+- Project, component and recovery serialization retain keyframes.
+
+## v0.31 — autosave and recovery
+
+- Capture unsaved working projects every 30 seconds and on demand, with atomic local snapshots.
+- Restore project, animation, selected segment, background and set baseline after an interrupted session.
+- Prompt on startup to recover, discard or defer; never replace the saved manifest automatically.
+- Keep recovery outside the repository and prevent concurrent writers for the same checkout.
 
 ## Repository baseline (v0.30)
 

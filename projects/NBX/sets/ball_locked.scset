@@ -1,0 +1,111 @@
+{
+  "format": "showcreator-set",
+  "version": 1,
+  "segments": [
+    {
+      "name": "Segment 1: half_white_circle",
+      "image_name": "half_white_circle.png",
+      "active": true,
+      "delaysteps": 0,
+      "duration": 957,
+      "startOn": false,
+      "EndOn": false,
+      "followprevious": false,
+      "start": {
+        "x": 190.0,
+        "y": 525.0,
+        "rot": 0.0,
+        "sc_x": 1.4749999,
+        "sc_y": 1.4749999,
+        "cl_r": 252.0,
+        "cl_g": 255.0,
+        "cl_b": 0.0,
+        "cl_a": 255.0
+      },
+      "end": {
+        "x": 261.0,
+        "y": 151.0,
+        "rot": 20.0,
+        "sc_x": 0.474999845,
+        "sc_y": 0.474999845,
+        "cl_r": 255.0,
+        "cl_g": 255.0,
+        "cl_b": 0.0,
+        "cl_a": 255.0
+      },
+      "easing": "Linear",
+      "locked": false,
+      "keyframes": []
+    },
+    {
+      "name": "Segment 2: half_white_circle",
+      "image_name": "half_white_circle.png",
+      "active": true,
+      "delaysteps": 7,
+      "duration": 957,
+      "startOn": false,
+      "EndOn": false,
+      "followprevious": false,
+      "start": {
+        "x": 190.0,
+        "y": 524.0,
+        "rot": -3.4570694e-06,
+        "sc_x": 1.47499955,
+        "sc_y": 1.47499955,
+        "cl_r": 255.0,
+        "cl_g": 255.0,
+        "cl_b": 0.0,
+        "cl_a": 255.0
+      },
+      "end": {
+        "x": 261.0,
+        "y": 151.0,
+        "rot": 20.0,
+        "sc_x": 0.474999845,
+        "sc_y": 0.474999845,
+        "cl_r": 255.0,
+        "cl_g": 254.0,
+        "cl_b": 0.0,
+        "cl_a": 255.0
+      },
+      "easing": "Linear",
+      "locked": false,
+      "keyframes": []
+    },
+    {
+      "name": "Segment 3: half_white_circle",
+      "image_name": "half_white_circle.png",
+      "active": true,
+      "delaysteps": 15,
+      "duration": 957,
+      "startOn": false,
+      "EndOn": false,
+      "followprevious": false,
+      "start": {
+        "x": 190.0,
+        "y": 523.0,
+        "rot": -3.81469727e-06,
+        "sc_x": 1.47499871,
+        "sc_y": 1.47499871,
+        "cl_r": 255.0,
+        "cl_g": 255.0,
+        "cl_b": 0.0,
+        "cl_a": 255.0
+      },
+      "end": {
+        "x": 261.0,
+        "y": 151.0,
+        "rot": 20.0,
+        "sc_x": 0.474999845,
+        "sc_y": 0.474999845,
+        "cl_r": 255.0,
+        "cl_g": 255.0,
+        "cl_b": 0.0,
+        "cl_a": 255.0
+      },
+      "easing": "Linear",
+      "locked": false,
+      "keyframes": []
+    }
+  ]
+}

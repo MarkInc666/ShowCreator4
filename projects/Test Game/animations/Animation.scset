@@ -1,0 +1,41 @@
+{
+  "format": "showcreator-set",
+  "version": 1,
+  "segments": [
+    {
+      "name": "New segment",
+      "image_name": "gradient_circle.png",
+      "active": true,
+      "delaysteps": 0,
+      "duration": 1023,
+      "startOn": false,
+      "EndOn": false,
+      "followprevious": false,
+      "start": {
+        "x": 200,
+        "y": 350,
+        "rot": 0,
+        "sc_x": 0.5,
+        "sc_y": 0.5,
+        "cl_r": 200,
+        "cl_g": 128,
+        "cl_b": 200,
+        "cl_a": 255
+      },
+      "end": {
+        "x": 200,
+        "y": 350,
+        "rot": 0,
+        "sc_x": 0.5,
+        "sc_y": 0.5,
+        "cl_r": 200,
+        "cl_g": 128,
+        "cl_b": 200,
+        "cl_a": 255
+      },
+      "easing": "Linear",
+      "locked": false,
+      "keyframes": []
+    }
+  ]
+}

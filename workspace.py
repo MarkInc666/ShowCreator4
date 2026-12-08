@@ -3,7 +3,7 @@ from pathlib import Path
 import copy, shutil, hashlib, json
 from engine import load_component
 
-FOLDERS=('shapes','segments','sets','monitors','playfield','shows')
+FOLDERS=('shapes','segments','animations','sets','monitors','playfield','shows')
 
 def create_workspace(folder):
     folder=Path(folder).resolve(); folder.mkdir(parents=True,exist_ok=True)
@@ -40,11 +40,98 @@ def component_shape_dirs(path, root, local=None):
 
 def used_shapes(folder, current):
     names={Path(s.image_name).name for s in current}
-    for kind in ('sets','segments'):
-        for path in (Path(folder)/kind).iterdir():
+    for kind in ('animations','sets','segments'):
+        for path in (Path(folder)/kind).glob('*'):
             if path.suffix.lower() in ('.scset','.scseg','.txt'):
                 names.update(Path(s.image_name).name for s in load_component(path))
     manifest=Path(folder)/'project.json'
     if manifest.exists():
         names.update(Path(s['image_name']).name for s in json.loads(manifest.read_text(encoding='utf-8'))['segments'])
     return names
+
+
+def animation_files(folder):
+    """List native and legacy animation files without moving user assets."""
+    folder=Path(folder)
+    return sorted((p for name in ('animations','sets') for p in (folder/name).glob('*')
+                   if p.is_file() and p.suffix.lower() in ('.scset','.txt')),
+                  key=lambda p:(p.stem.casefold(),p.parent.name,p.name))
+
+
+def animation_path(folder, name):
+    """Allocate a unique native filename without overwriting an existing animation."""
+    folder=Path(folder)/'animations'; folder.mkdir(parents=True,exist_ok=True)
+    name=str(name).strip()
+    if not name or name in ('.','..') or any(c in name for c in '/\\:*?"<>|') or name.endswith('.'):
+        raise ValueError('Enter a valid animation name.')
+    candidate=folder/(name+'.scset'); n=2
+    while candidate.exists():
+        candidate=folder/(f'{name} {n}.scset'); n+=1
+    return candidate
+
+
+def write_animation(path, segments):
+    """Atomically save a native animation (including an empty animation)."""
+    import os, tempfile
+    from engine import save_component
+    path=Path(path); path.parent.mkdir(parents=True,exist_ok=True)
+    fd,temp=tempfile.mkstemp(dir=path.parent,suffix='.tmp'); os.close(fd)
+    try:
+        save_component(temp,segments,'set'); Path(temp).replace(path)
+    finally:
+        Path(temp).unlink(missing_ok=True)
+
+
+def managed_animation(folder, relative):
+    """Only manage files belonging to this project's animation library."""
+    folder=Path(folder).resolve(); relative=Path(relative)
+    if relative.parent not in (Path('animations'),Path('sets')) or relative.suffix.lower() not in ('.scset','.txt'):
+        raise ValueError('Select a saved project animation first.')
+    source=folder/relative
+    if source.is_symlink() or source.resolve().parent != source.parent or not source.is_file():
+        raise ValueError('Animation is missing or outside the project library.')
+    return source
+
+
+def change_animation_file(folder, relative, new_name=None):
+    """Rename or delete a saved animation and repair its manifest reference.
+
+    No project settings or unsaved editor data are written here.
+    """
+    import os, tempfile
+    folder=Path(folder).resolve(); source=managed_animation(folder,relative)
+    manifest=folder/'project.json'; data=json.loads(manifest.read_text(encoding='utf-8'))
+    target=None
+    if new_name is not None:
+        name=str(new_name).strip()
+        if not name or name in ('.','..') or name.endswith('.') or any(c in name for c in '/\\:*?"<>|'):
+            raise ValueError('Enter a valid animation name.')
+        target=source.with_name(name+source.suffix)
+        if target==source and target.name==source.name: return source
+        if any(p.name.casefold()==target.name.casefold() for p in source.parent.iterdir() if p.name!=source.name):
+            raise ValueError('An animation with that name already exists.')
+    fd,backup=tempfile.mkstemp(dir=source.parent,suffix='.tmp'); os.close(fd); backup=Path(backup)
+    try:
+        source.replace(backup)
+    except Exception:
+        backup.unlink(missing_ok=True)
+        raise
+    try:
+        try:
+            if target is not None: backup.rename(target)
+            if data.get('current_set')==source.relative_to(folder).as_posix():
+                data['current_set']=target.relative_to(folder).as_posix() if target else ''
+                if target is None: data['segments']=[]
+                fd,tmp=tempfile.mkstemp(dir=folder,suffix='.tmp'); os.close(fd); tmp=Path(tmp)
+                try:
+                    tmp.write_text(json.dumps(data,indent=2),encoding='utf-8'); tmp.replace(manifest)
+                finally: tmp.unlink(missing_ok=True)
+        except Exception:
+            (target if target is not None and target.exists() and not backup.exists() else backup).replace(source)
+            raise
+    except Exception:
+        # If rollback itself fails, retain any backup for manual recovery.
+        raise
+    else:
+        backup.unlink(missing_ok=True)
+    return target
