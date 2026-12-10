@@ -70,6 +70,36 @@ def animation_path(folder, name):
     return candidate
 
 
+def new_animation_path(folder, name):
+    """Require a unique, portable name across native and legacy animations."""
+    name=str(name).strip()
+    if (not name or name in ('.','..') or name.endswith('.')
+            or any(c in name for c in '/\\:*?"<>|') or any(ord(c)<32 for c in name)
+            or name.split('.')[0].upper() in {'CON','PRN','AUX','NUL',*[f'COM{i}' for i in range(1,10)],*[f'LPT{i}' for i in range(1,10)]}):
+        raise ValueError('Enter a valid animation name.')
+    if any(p.stem.casefold()==name.casefold() for p in animation_files(folder)):
+        raise ValueError('An animation with that name already exists.')
+    return Path(folder)/'animations'/(name+'.scset')
+
+
+def create_named_animation(folder, name):
+    """Create an empty animation without replacing an existing file."""
+    from engine import save_component
+    import tempfile, os
+    target=new_animation_path(folder,name)
+    target.parent.mkdir(parents=True,exist_ok=True)
+    fd,tmp=tempfile.mkstemp(dir=target.parent,suffix='.tmp'); os.close(fd); tmp=Path(tmp)
+    try:
+        save_component(tmp,[],'set')
+        # Exclusive creation also guards against a file appearing after validation.
+        with target.open('xb') as f:
+            try: f.write(tmp.read_bytes())
+            except Exception:
+                f.close(); target.unlink(missing_ok=True); raise
+    finally: tmp.unlink(missing_ok=True)
+    return target
+
+
 def write_animation(path, segments):
     """Atomically save a native animation (including an empty animation)."""
     import os, tempfile

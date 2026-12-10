@@ -1,0 +1,49 @@
+{
+  "format": "showcreator-set",
+  "version": 1,
+  "segments": [
+    {
+      "name": "Segment 1",
+      "image_name": "white_square_solid.png",
+      "active": true,
+      "delaysteps": 0,
+      "duration": 3003,
+      "startOn": false,
+      "EndOn": false,
+      "followprevious": false,
+      "start": {
+        "x": -38.461,
+        "y": 58.974,
+        "rot": 0.0,
+        "sc_x": 0.11939,
+        "sc_y": 2.0,
+        "cl_r": 0,
+        "cl_g": 0,
+        "cl_b": 255,
+        "cl_a": 255
+      },
+      "end": {
+        "x": 407.694,
+        "y": 683.333,
+        "rot": 0.0,
+        "sc_x": 0.11939,
+        "sc_y": 2.0,
+        "cl_r": 255,
+        "cl_g": 0,
+        "cl_b": 0,
+        "cl_a": 255
+      },
+      "easing": "Linear",
+      "locked": false,
+      "keyframes": [],
+      "effects": [
+        {
+          "type": "Spin",
+          "enabled": true,
+          "reversed": false,
+          "turns": 2.0
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-# ShowCreator 4 — v0.32.17
+# ShowCreator 4 — v0.33.5
 
 A Python desktop editor for creating spatial pinball LED animations and exporting MPF YAML lightshows. A successor to ShowCreator2023 (BlitzMax).
 
@@ -93,7 +93,7 @@ GitHub Actions is configured to run tests on Windows and Linux using Python 3.13
 
 - Rendering approximates the original BlitzMax sampling; byte-for-byte rendering parity and real hardware playback require verification.
 - YAML player supports concrete RGB/stop lighting commands, not MPF tokens, tags, fades or arbitrary device actions. Use speed 30 for legacy frame-based exports and 1 for real-time MPF shows. The final step defaults to one show-time second unless a duration is supplied.
-- Procedural effects, additional export formats and standalone executable distribution remain future work.
+- Additional procedural effects, additional export formats and standalone executable distribution remain future work.
 - Local preferences, custom colour presets and machine profile templates are stored in the user's application settings directory and are not part of this repository.
 
 See [CHANGELOG.md](CHANGELOG.md) for the historical development notes.
@@ -114,7 +114,7 @@ Keyframe positions are relative to segment duration and are sampled at the exist
 
 ## Built-in help (v0.32.1)
 
-Hover over editor controls for contextual guidance. Open **Help > Tutorial / How to use ShowCreator** or press **F1** for the offline tutorial, also available in [TUTORIAL.txt](TUTORIAL.txt). Help > Hover tooltips toggles hints for the current session.
+Hover over editor controls for contextual guidance. Open **Help > Tutorial / How to use ShowCreator** or press **F1** for the offline tutorial, also available in [TUTORIAL.txt](TUTORIAL.txt). Help > Hover tooltips toggles hints and remembers the choice between sessions.
 
 ## Extended playfield view (v0.32.2)
 
@@ -122,7 +122,7 @@ Zoom from 12.5% to 400% of fit size with Ctrl+wheel or +/−. Shapes remain visi
 
 ### Project hierarchy (v0.32.3)
 
-Project > Animation > Segment. The animation selector lists native `animations/` and legacy `sets/` entries in the active project. Exported shows remain in `shows/`. Save Animation writes the animation component; Save Project also records machine settings and the active animation. Existing projects open unchanged; saving legacy animations creates a native copy. The `.scset` extension and `current_set` manifest field remain for compatibility. Undo history is cleared when switching animations.
+Project > Animation > Segment. The Project navigator lists native `animations/` and legacy `sets/` entries in the active project. Exported shows remain in `shows/`. Save Animation writes the animation component; Save Project also records machine settings and the active animation. Existing projects open unchanged; saving legacy animations creates a native copy. The `.scset` extension and `current_set` manifest field remain for compatibility. Undo history is cleared when switching animations.
 
 ### Swap endpoint colours (v0.32.4)
 Use **Swap colours** to exchange the two displayed poses’ RGBA without changing geometry, timing, easing or other poses.
@@ -132,9 +132,20 @@ Rename a single unlocked segment using F2 in the segment list, double-click, rig
 
 ### Workspace layout
 
-The four main panels are Segments, Segment Properties, Colour / Opacity and Playfield, from left to right. Start and End (or selected keyframe) RGBA controls are stacked vertically in the colour panel. Click the current shape thumbnail / Change image button in Segment Properties to open the image library. Select a shape to apply it and close the picker, or cancel to keep the current shape. Export groups are below the colour pickers and Swap colours button. Scroll the colour panel if needed.
+The five main panels are Project, Segments, Segment Properties, Colour / Opacity and Playfield, from left to right. Start and End (or selected keyframe) RGBA controls are stacked vertically in the colour panel. Click the current shape thumbnail / Change image button in Segment Properties to open the image library. Select a shape to apply it and close the picker, or cancel to keep the current shape. Export groups are below the colour pickers and Swap colours button. Scroll the colour panel if needed.
 
 ### Animation management
 Use the Animation menu to rename, duplicate or delete the current project animation. Duplicate includes current unsaved segment edits; the original saved file is unchanged. Delete requires confirmation and does not remove exported shows or shared assets. Save the project to persist the active selection and other pending project settings.
 
 Playback transport: choose Full animation, Current segment (solo), or Selected segments. Use the six icon buttons for first frame, previous frame, play/pause, stop/edit, next frame and last frame. Play resumes from the paused frame (or restarts at the end). From Edit, stepping shows frame zero first. Manual steps and jumps pause and clamp at the scope boundaries even when Loop is enabled. Select 1× in the Speed dropdown to restore normal speed.
+
+### Application preferences
+Window geometry, panel widths, timeline height and playback options are remembered, along with playfield zoom, timeline zoom, ruler units, playback scope and hover tooltips. Use **View > Save application preferences** to save immediately without saving project edits. Normal exit saves preferences automatically. **Reset workspace layout** restores panel widths, automatic timeline height, both zooms and ruler units. Pan resets when switching machines or projects.
+
+### Procedural effects
+Use **Effects (n)…** in Segment Properties to add, edit, duplicate, disable or remove effects. Pulse multiplies keyframed opacity, Flash gates opacity, Spin adds rotation (positive clockwise, negative counterclockwise), and Scale pulse multiplies both scale axes. Cycles and turns are relative to segment duration. Effects stack without modifying keyframes. Use Update selected to commit parameter edits to the list, then OK; Cancel discards the draft. Play or step through the animation to see effects. Editing handles show the original poses. Effects freeze at the evaluated start/end during delay/hold and reverse with Reverse animation. Projects containing advanced timing require v0.33.5 or newer. Colour cycle replaces hue and sets saturation while preserving the interpolated HSV value and opacity. Horizontal and vertical oscillation add sinusoidal offsets in playfield coordinate units (positive Y is down). Circular movement adds a circular offset around the interpolated position, starting to its right; positive turns are clockwise. Wiggle adds a sinusoidal rotation offset. Distances and angles are peak offsets, not peak-to-peak ranges. Effects are evaluated in list order.
+
+Project navigator: shows the project, machine, LED count and saved animation count. Click a saved animation to switch; use F2 or double-click to rename and right-click for management. Keyboard users can select a row and press Enter to open it. The details column shows segment count and scheduled duration (excluding any optional final output frame). An asterisk marks pending changes. Use + to name and create a new empty animation immediately, Copy to duplicate, − to delete, and Save to save the current animation. View > Project panel or the toolbar toggle hides/shows the navigator; each layout has independent saved sash positions. Project settings and the animation library are available in the navigator and menus.
+
+### Advanced effect timing
+Each effect has a start and end percentage (default 0–100%). Outside that inclusive window the effect is inactive, so transitions may be abrupt. Cycles and turns are relative to the selected window. Phase offset is in degrees (90 = quarter cycle); Spin adds the offset to rotation and Colour cycle adds it to starting hue. Reverse effect time mirrors the window and its progression. Repeat and Ping-pong remap keyframe time within the selected window without extending duration. Passes count single traversals: 2 Ping-pong passes go forward then back. Other effects retain independent clocks. Multiple time-remapping effects compose in list order before other effects. The original poses and keyframes remain unchanged.

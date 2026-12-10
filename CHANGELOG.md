@@ -1,3 +1,32 @@
+## v0.33.5 — Advanced effect timing
+- Add per-effect start/end percentages and phase offsets.
+- Add Repeat and Ping-pong keyframe time remapping without changing segment duration.
+- Preserve legacy defaults, reversal and shared preview/export.
+
+## v0.33.4 — Shape picker focus
+- Preserve the selected segment(s), active pose, pose choices and keyboard focus when choosing or cancelling a shape image.
+
+## v0.33.3 — Colour and movement effects
+- Add Colour cycle, Horizontal oscillation, Vertical oscillation, Circular movement and Wiggle effects with validated parameters.
+- Preserve non-destructive keyframes, reversal, shared preview/export and MPF-only output.
+
+## v0.33.2 — Named new animations
+- Prompt for a unique animation name when creating an animation from the navigator or menu; save an empty component immediately and select it.
+- Protect existing native and legacy names and retain save/discard/cancel handling.
+
+## v0.33.1 — Project navigator
+- Add collapsible left-side project details and animation list with segment counts, scheduled duration, unsaved markers and management actions.
+- Remember navigator visibility and separate panel widths; retain legacy animation support and existing save/discard prompts.
+
+## v0.33.0 — Procedural effects
+- Add non-destructive Pulse, Flash, Spin and Scale pulse effects per segment, with independently enabled stacked effects.
+- Add modal effect management, FX markers, shared playback/export evaluation and reversal support.
+- Preserve existing keyframes, timing and MPF export structure.
+
+## v0.32.18 — Persistent application preferences
+- Remember playfield and timeline zoom, ruler units, playback scope and hover tooltips.
+- Save preferences on demand and reset workspace zoom and timeline defaults.
+
 ## v0.32.17 — Compact playback transport
 - Six icon buttons, shared playback scope, play/pause resume, and first/last frame jumps. Remove redundant speed reset button.
 

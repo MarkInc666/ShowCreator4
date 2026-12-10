@@ -1,206 +1,54 @@
 {
   "segments": [
     {
-      "name": "New segment",
-      "image_name": "gradient_circle.png",
+      "name": "Segment 1",
+      "image_name": "white_circle_solid.png",
       "active": true,
       "delaysteps": 0,
-      "duration": 858,
+      "duration": 3003,
       "startOn": false,
       "EndOn": false,
       "followprevious": false,
       "start": {
-        "x": 108.268,
-        "y": 185.101,
-        "rot": 0,
-        "sc_x": 0.5,
-        "sc_y": 0.5,
-        "cl_r": 200,
-        "cl_g": 128,
-        "cl_b": 200,
-        "cl_a": 255
-      },
-      "end": {
-        "x": 290.64,
-        "y": 654.68,
-        "rot": 0,
-        "sc_x": 0.5,
-        "sc_y": 0.5,
-        "cl_r": 200,
-        "cl_g": 128,
-        "cl_b": 200,
-        "cl_a": 255
-      },
-      "easing": "Linear",
-      "locked": false,
-      "keyframes": [
-        {
-          "time": 0.5,
-          "pose": {
-            "x": 199.454,
-            "y": 419.8905,
-            "rot": 0.0,
-            "sc_x": 1.76268,
-            "sc_y": 1.76268,
-            "cl_r": 252,
-            "cl_g": 128.0,
-            "cl_b": 200.0,
-            "cl_a": 255.0
-          },
-          "easing": "Linear"
-        }
-      ]
-    },
-    {
-      "name": "reverse",
-      "image_name": "gradient_circle.png",
-      "active": true,
-      "delaysteps": 0,
-      "duration": 858,
-      "startOn": false,
-      "EndOn": false,
-      "followprevious": true,
-      "start": {
-        "x": 290.64,
-        "y": 654.68,
+        "x": -38.461,
+        "y": 58.974,
         "rot": 0.0,
-        "sc_x": 0.5,
-        "sc_y": 0.5,
-        "cl_r": 200.0,
-        "cl_g": 128.0,
-        "cl_b": 200.0,
+        "sc_x": 1.0,
+        "sc_y": 1.0,
+        "cl_r": 0,
+        "cl_g": 0,
+        "cl_b": 255,
         "cl_a": 255
       },
       "end": {
-        "x": 108.268,
-        "y": 185.101,
+        "x": 407.694,
+        "y": 683.333,
         "rot": 0.0,
-        "sc_x": 0.5,
-        "sc_y": 0.5,
-        "cl_r": 200.0,
-        "cl_g": 128.0,
-        "cl_b": 200.0,
+        "sc_x": 1.0,
+        "sc_y": 1.0,
+        "cl_r": 255,
+        "cl_g": 0,
+        "cl_b": 0,
         "cl_a": 255
       },
       "easing": "Linear",
       "locked": false,
-      "keyframes": [
+      "keyframes": [],
+      "effects": [
         {
-          "time": 0.5,
-          "pose": {
-            "x": 199.454,
-            "y": 419.8905,
-            "rot": 0.0,
-            "sc_x": 1.76268,
-            "sc_y": 1.76268,
-            "cl_r": 252,
-            "cl_g": 128.0,
-            "cl_b": 200.0,
-            "cl_a": 255.0
-          },
-          "easing": "Linear"
-        }
-      ]
-    },
-    {
-      "name": "reverse copy",
-      "image_name": "gradient_circle.png",
-      "active": true,
-      "delaysteps": 0,
-      "duration": 858,
-      "startOn": false,
-      "EndOn": false,
-      "followprevious": false,
-      "start": {
-        "x": 109.36000000000001,
-        "y": 654.68,
-        "rot": -0.0,
-        "sc_x": -0.5,
-        "sc_y": 0.5,
-        "cl_r": 200.0,
-        "cl_g": 128.0,
-        "cl_b": 200.0,
-        "cl_a": 255
-      },
-      "end": {
-        "x": 291.73199999999997,
-        "y": 185.101,
-        "rot": -0.0,
-        "sc_x": -0.5,
-        "sc_y": 0.5,
-        "cl_r": 200.0,
-        "cl_g": 128.0,
-        "cl_b": 200.0,
-        "cl_a": 255
-      },
-      "easing": "Linear",
-      "locked": false,
-      "keyframes": [
+          "type": "Colour cycle",
+          "enabled": true,
+          "reversed": false,
+          "turns": 1.0,
+          "hue": 0.0,
+          "saturation": 100.0
+        },
         {
-          "time": 0.5,
-          "pose": {
-            "x": 200.546,
-            "y": 419.8905,
-            "rot": -0.0,
-            "sc_x": -1.76268,
-            "sc_y": 1.76268,
-            "cl_r": 252,
-            "cl_g": 128.0,
-            "cl_b": 200.0,
-            "cl_a": 255.0
-          },
-          "easing": "Linear"
-        }
-      ]
-    },
-    {
-      "name": "New segment copy",
-      "image_name": "gradient_circle.png",
-      "active": true,
-      "delaysteps": 0,
-      "duration": 858,
-      "startOn": false,
-      "EndOn": false,
-      "followprevious": true,
-      "start": {
-        "x": 291.73199999999997,
-        "y": 185.101,
-        "rot": -0.0,
-        "sc_x": -0.5,
-        "sc_y": 0.5,
-        "cl_r": 200.0,
-        "cl_g": 128.0,
-        "cl_b": 200.0,
-        "cl_a": 255
-      },
-      "end": {
-        "x": 109.36000000000001,
-        "y": 654.68,
-        "rot": -0.0,
-        "sc_x": -0.5,
-        "sc_y": 0.5,
-        "cl_r": 200.0,
-        "cl_g": 128.0,
-        "cl_b": 200.0,
-        "cl_a": 255
-      },
-      "easing": "Linear",
-      "locked": false,
-      "keyframes": [
-        {
-          "time": 0.5,
-          "pose": {
-            "x": 200.546,
-            "y": 419.8905,
-            "rot": -0.0,
-            "sc_x": -1.76268,
-            "sc_y": 1.76268,
-            "cl_r": 252,
-            "cl_g": 128.0,
-            "cl_b": 200.0,
-            "cl_a": 255.0
-          },
-          "easing": "Linear"
+          "type": "Horizontal oscillation",
+          "enabled": true,
+          "reversed": false,
+          "cycles": 2.0,
+          "distance": 50.0
         }
       ]
     }
@@ -246,5 +94,5 @@
   },
   "workspace": true,
   "background": {},
-  "current_set": "animations/Animation.scset"
+  "current_set": "animations/More Effects.scset"
 }

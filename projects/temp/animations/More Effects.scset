@@ -1,0 +1,58 @@
+{
+  "format": "showcreator-set",
+  "version": 1,
+  "segments": [
+    {
+      "name": "Segment 1",
+      "image_name": "white_circle_solid.png",
+      "active": true,
+      "delaysteps": 0,
+      "duration": 3003,
+      "startOn": false,
+      "EndOn": false,
+      "followprevious": false,
+      "start": {
+        "x": -38.461,
+        "y": 58.974,
+        "rot": 0.0,
+        "sc_x": 1.0,
+        "sc_y": 1.0,
+        "cl_r": 0,
+        "cl_g": 0,
+        "cl_b": 255,
+        "cl_a": 255
+      },
+      "end": {
+        "x": 407.694,
+        "y": 683.333,
+        "rot": 0.0,
+        "sc_x": 1.0,
+        "sc_y": 1.0,
+        "cl_r": 255,
+        "cl_g": 0,
+        "cl_b": 0,
+        "cl_a": 255
+      },
+      "easing": "Linear",
+      "locked": false,
+      "keyframes": [],
+      "effects": [
+        {
+          "type": "Colour cycle",
+          "enabled": true,
+          "reversed": false,
+          "turns": 1.0,
+          "hue": 0.0,
+          "saturation": 100.0
+        },
+        {
+          "type": "Horizontal oscillation",
+          "enabled": true,
+          "reversed": false,
+          "cycles": 2.0,
+          "distance": 50.0
+        }
+      ]
+    }
+  ]
+}

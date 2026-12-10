@@ -5,8 +5,9 @@ from pathlib import Path
 import copy, time, math, json, os, shutil
 from show_player import Show, ShowPlayer
 from recovery import RecoveryStore, INTERVAL_MS
+from effects_ui import edit_effects
 from help_ui import HoverHelp, open_tutorial, CHANNELS
-from workspace import create_workspace, copy_asset, collect_shapes, component_shape_dirs, used_shapes, shape_source, animation_files, animation_path, write_animation, managed_animation, change_animation_file
+from workspace import create_workspace, copy_asset, collect_shapes, component_shape_dirs, used_shapes, shape_source, animation_files, animation_path, write_animation, managed_animation, change_animation_file, new_animation_path, create_named_animation
 import numpy as np
 from PIL import Image, ImageTk, ImageOps, ImageEnhance, ImageChops, ImageDraw
 from engine import DEFAULT_GROUPS, METADATA_KEYS, memberships, allowed_lights, migrate_light_states, group_members, group_status, set_light_states, LightGeometry, Project, Segment, Renderer, load_lights, schedule, frame_count, FIELDS, STEP_MS, EXPORT_SPEEDS, subset_segments, save_component, load_component
@@ -30,11 +31,26 @@ def validated_defaults(data):
     if type(data.get('threshold')) is int and 0<=data['threshold']<=255: result['threshold']=data['threshold']
     return result
 
+TIMELINE_ZOOMS=('1×','2×','4×','8×','16×')
+RULER_UNITS=('Frames','Seconds','Both')
+PLAYBACK_SCOPES=('Full animation','Current segment','Selected segments')
+
+def editor_preferences(data):
+    """Validate local UI preferences independently of project data."""
+    data=data if isinstance(data,dict) else {}
+    result={}
+    for key,choices,default in [('timeline_zoom',TIMELINE_ZOOMS,'1×'),('ruler_units',RULER_UNITS,'Both'),('playback_scope',PLAYBACK_SCOPES,'Full animation')]:
+        value=data.get(key); result[key]=value if value in choices else default
+    result['hover_tooltips']=data.get('hover_tooltips') is not False
+    zoom=data.get('playfield_zoom',1.)
+    result['playfield_zoom']=float(zoom) if type(zoom) in (int,float) and .125<=zoom<=4 else 1.
+    return result
+
 class App:
     def __init__(self,root):
         for folder in ('projects','animations','sets','segments','shapes'): (ROOT/folder).mkdir(exist_ok=True)
         self.root=root; root.title('ShowCreator 4 • Pinball lightshow studio'); root.geometry('1500x850'); root.minsize(1100,650)
-        self.settings_path=PREF_DIR/'settings.json'; self.settings=read_preferences(self.settings_path)
+        self.settings_path=PREF_DIR/'settings.json'; self.settings=read_preferences(self.settings_path); self.ui_prefs=editor_preferences(self.settings); self.project_panel_visible=tk.BooleanVar(value=self.settings.get('project_panel_visible') is not False); self.navigator_widths=self.settings.get('navigator_widths',{}); self.navigator_widths=self.navigator_widths if isinstance(self.navigator_widths,dict) else {}
         self.presets={k:v for k,v in self.settings.get('colour_presets',{}).items() if isinstance(v,list) and len(v)==4 and all(type(x) is int and 0<=x<=255 for x in v)} if isinstance(self.settings.get('colour_presets'),dict) else {}
         self.defaults=validated_defaults(self.settings.get('output_defaults'))
         self.folders=self.settings.get('folders',{}); self.folders=self.folders if isinstance(self.folders,dict) else {}
@@ -65,17 +81,17 @@ class App:
         self.shape_names=sorted(p.name for p in (ROOT/'shapes').glob('*.png')); self.thumbs=[]; self.vars={}; self.pose_vars={}
         self.timeline_pref=Path(os.environ.get('APPDATA') or Path.home()/'.config')/'ShowCreator4'/'layout.json'
         self.timeline_manual=False; self.timeline_count=-1
-        self.track_drag=None; self.timeline_offset=0.; self.timeline_zoom=tk.StringVar(value="1×"); self.segment_clipboard=None; self.multi=[]; self.selection_anchor=0
+        self.track_drag=None; self.timeline_offset=0.; self.timeline_zoom=tk.StringVar(value=self.ui_prefs["timeline_zoom"]); self.segment_clipboard=None; self.multi=[]; self.selection_anchor=0
         try:
             self.timeline_height=max(85,int(json.loads(self.timeline_pref.read_text())['timeline_height'])); self.timeline_manual=True
         except (OSError, ValueError, KeyError, TypeError): self.timeline_height=140
         self.backgrounds=self.settings.get('backgrounds',{})
         if not isinstance(self.backgrounds,dict): self.backgrounds={}
         if self.project.machine: self.backgrounds.setdefault('machine:'+self.project.machine,copy.deepcopy(self.profiles.get(self.project.machine,{}).get('background',{})))
-        self.view_zoom=1.; self.view_pan=(0.,0.); self.pan_origin=None; self.view_monitor=None
+        self.view_zoom=self.ui_prefs["playfield_zoom"]; self.view_pan=(0.,0.); self.pan_origin=None; self.view_monitor=None
         self.background_key=None; self.background_image=None; self.background_cache=None
         self.hover_items={}; self.hover_position=None
-        self.hover_help=HoverHelp(root); self.build(); self.refresh(); root.after_idle(self.fit_timeline); root.protocol('WM_DELETE_WINDOW',self.close)
+        self.hover_help=HoverHelp(root); self.hover_help.enabled=self.ui_prefs["hover_tooltips"]; self.build(); self.refresh(); root.after_idle(self.fit_timeline); root.protocol('WM_DELETE_WINDOW',self.close)
         if self.settings.get('maximized'):
             try: root.state('zoomed')
             except tk.TclError: pass
@@ -108,16 +124,16 @@ class App:
         for name,fn in [('Undo',self.undo),('Redo',self.redo),('Export MPF',self.export)]: ttk.Button(bar,text=name,command=fn).pack(side='left',padx=2)
         self.machine_label=tk.StringVar()
         self.project_label=tk.StringVar()
-        ttk.Label(bar,textvariable=self.project_label,style='Title.TLabel').pack(side='left',padx=(12,8))
-        ttk.Label(bar,textvariable=self.machine_label).pack(side='left',padx=8)
+        self.project_bar_label=ttk.Label(bar,textvariable=self.project_label,style='Title.TLabel'); self.machine_bar_label=ttk.Label(bar,textvariable=self.machine_label)
+        self.project_toggle=ttk.Button(bar,text='Project panel',command=self.toggle_project_panel); self.project_toggle.pack(side='left',padx=4); self.project_toggle.hover_hint='Show or hide the project navigator.'
         self.status=tk.StringVar(); ttk.Label(bar,textvariable=self.status).pack(side='right')
         self.vertical=tk.PanedWindow(self.root,orient='vertical',sashwidth=8,sashrelief='raised',showhandle=True,opaqueresize=True); self.vertical.pack(fill='both',expand=True,padx=6,pady=3)
         pane=self.horizontal=tk.PanedWindow(self.vertical,orient='horizontal',sashwidth=6,showhandle=True,opaqueresize=True); self.vertical.add(pane,minsize=260,stretch='always')
         left=ttk.Frame(pane,padding=5); center=ttk.Frame(pane); right=ttk.Frame(pane,padding=5); colours=ttk.Frame(pane,padding=5)
         for widget,width,minimum in [(left,225,175),(right,550,510),(colours,220,190),(center,480,180)]: pane.add(widget,width=width,minsize=minimum,stretch='always' if widget==center else 'never')
+        self.build_project_panel(pane,left)
         self.root.after_idle(self.restore_widths)
         ttk.Label(left,text='SEGMENTS',style='Title.TLabel').pack(anchor='w')
-        ttk.Button(left,text='Animation library…',command=self.library_browser).pack(fill='x')
         transport=ttk.LabelFrame(left,text='Playback',padding=3); transport.pack(side='bottom',fill='x')
         controls=ttk.Frame(left); controls.pack(side='bottom',fill='x',pady=4)
         for i,(name,fn) in enumerate([('Add',self.add),('Load',lambda:self.load_set('choose')),('Duplicate',self.duplicate),('Remove',self.remove),('Move up',lambda:self.move(-1)),('Move down',lambda:self.move(1))]): ttk.Button(controls,text=name,command=fn).grid(row=i//2,column=i%2,sticky='ew',padx=1,pady=1)
@@ -125,10 +141,10 @@ class App:
         for label,fn in [('Select all',self.select_all),('Save selection…',lambda:self.save_part('set')),('Save segment…',lambda:self.save_part('segment')),('Copy',self.copy_segment),('Paste',self.paste_segment),('Play selection',self.play_selection),('Enable selection',lambda:self.toggle_selection(True)),('Disable selection',lambda:self.toggle_selection(False)),('Lock selection',lambda:self.toggle_lock(True)),('Unlock selection',lambda:self.toggle_lock(False))]: sm.add_command(label=label,command=fn)
         controls.columnconfigure((0,1),weight=1)
         self.list=tk.Listbox(left,width=18,height=5,exportselection=False,selectmode='extended'); self.list.pack(fill='both',expand=True,pady=5); self.list.bind('<<ListboxSelect>>',self.select); self.list.bind('<Button-1>',self.select_click); self.list.bind('<Control-a>',self.select_all); self.list.bind('<Control-c>',lambda e:(self.copy_segment(),'break')[1]); self.list.bind('<Control-v>',lambda e:(self.paste_segment(),'break')[1]); self.list.bind('<Button-3>',self.segment_context); self.list.bind('<F2>',self.rename_segment); self.list.bind('<Double-Button-1>',self.rename_clicked); self.list.hover_hint='Select a segment; double-click or press F2 to rename it.'
-        self.shape_dialog=None; self.shape_canvas=None; self.shape_selected=None
+        self.shape_dialog=None; self.shape_canvas=None; self.shape_selected=None; self.shape_target=None
         self.shape_scope=tk.StringVar(value='All shapes'); self.shape_preview_key=None; self.shape_preview_photo=None
         self.name_label=ttk.Label(center,style="Title.TLabel"); self.name_label.pack(anchor="w",pady=(2,5))
-        self.animation_choice=tk.StringVar(); self.animation_selector=ttk.Combobox(center,textvariable=self.animation_choice,state='readonly',width=25); self.animation_selector.pack(fill='x',pady=(0,4)); self.animation_selector.hover_hint='Switch between saved animations in this project.'; self.animation_selector.bind('<<ComboboxSelected>>',self.switch_animation); self.animation_paths={}
+        self.animation_paths={}
         view=ttk.Frame(center); view.pack(fill='x')
         ttk.Button(view,text='Background…',command=self.background_settings).pack(side='left')
         ttk.Button(view,text='−',width=2,command=lambda:self.zoom_view(1/1.25)).pack(side='left')
@@ -145,7 +161,7 @@ class App:
         self.canvas.bind('<Motion>',self.hover_light)
         self.canvas.bind('<Leave>',self.hover_leave)
         self.show_path=tk.BooleanVar(value=self.settings.get('show_path') is not False)
-        self.playback_scope=tk.StringVar(value='Full animation')
+        self.playback_scope=tk.StringVar(value=self.ui_prefs['playback_scope'])
         self.preview_scope=None
         scope_box=ttk.Combobox(transport,textvariable=self.playback_scope,values=('Full animation','Current segment','Selected segments'),state='readonly',width=16)
         scope_box.grid(row=0,column=0,columnspan=2,sticky='ew'); scope_box.hover_hint='Choose the animation or segments to preview.'; scope_box.bind('<<ComboboxSelected>>',self.scope_changed)
@@ -197,6 +213,8 @@ class App:
         ttk.Label(self.form,text='Easing into End pose').pack(anchor='w'); self.vars['easing']=tk.StringVar(); ttk.Combobox(self.form,textvariable=self.vars['easing'],values=['Linear','Ease in','Ease out','Ease in/out'],state='readonly').pack(fill='x',pady=5); self.vars['easing'].trace_add('write',lambda *_: self.commit())
         keybar=ttk.Frame(right); keybar.pack(fill='x',pady=2)
         self.key_button=ttk.Button(keybar,text='Keyframes…',command=self.manage_keyframes); self.key_button.pack(side='right')
+        self.effects_button=ttk.Button(keybar,text='Effects (0)…',command=self.manage_effects); self.effects_button.pack(side='left')
+        self.effects_button.hover_hint='Add or edit procedural effects applied to the segment during playback and export.'
         endpoints=ttk.Frame(right); endpoints.pack(fill='both',expand=True)
         self.pose_selectors={}; self.pose_panels=[]; self.colour_panels={}; self.pose_vars={}; self.rgb_tracks={}; self.rgb_swatches={}; self.rgb_hexes={}; self.colour_buttons={}; self.rgb_drag=None
         for endpoint in ('Start','End'):
@@ -237,7 +255,7 @@ class App:
         header=ttk.Frame(timeline_panel); header.pack(fill='x'); ttk.Label(header,text='TIMELINE',style='Title.TLabel').pack(side='left',padx=6); ttk.Button(header,text='Fit tracks',command=self.auto_fit_timeline).pack(side='right')
         ttk.Button(header,text='Paste',command=self.paste_segment).pack(side='right'); ttk.Button(header,text='Copy',command=self.copy_segment).pack(side='right')
         ttk.Label(header,text='Zoom').pack(side='right',padx=3); zoom=ttk.Combobox(header,textvariable=self.timeline_zoom,values=('1×','2×','4×','8×','16×'),width=5,state='readonly'); zoom.pack(side='right'); zoom.bind('<<ComboboxSelected>>',self.zoom_timeline)
-        self.ruler_units=tk.StringVar(value='Both'); units=ttk.Combobox(header,textvariable=self.ruler_units,values=('Frames','Seconds','Both'),width=8,state='readonly'); units.pack(side='right',padx=3); units.bind('<<ComboboxSelected>>',lambda e:self.draw_timeline())
+        self.ruler_units=tk.StringVar(value=self.ui_prefs['ruler_units']); units=ttk.Combobox(header,textvariable=self.ruler_units,values=('Frames','Seconds','Both'),width=8,state='readonly'); units.pack(side='right',padx=3); units.bind('<<ComboboxSelected>>',lambda e:self.draw_timeline())
         self.timeline_ruler=tk.Canvas(timeline_panel,height=32,bg='#20252d',highlightthickness=0); self.timeline_ruler.pack(fill='x',padx=(0,16)); self.timeline_ruler.bind('<Button-1>',self.timeline_click); self.timeline_ruler.bind('<B1-Motion>',self.timeline_click)
         tracks=ttk.Frame(timeline_panel); tracks.pack(fill='both',expand=True)
         self.timeline=tk.Canvas(tracks,height=100,bg='#20252d',highlightthickness=0,yscrollincrement=22); scroll=ttk.Scrollbar(tracks,orient='vertical',command=self.timeline.yview); self.timeline.configure(yscrollcommand=scroll.set); scroll.pack(side='right',fill='y'); self.timeline.pack(side='left',fill='both',expand=True)
@@ -268,14 +286,15 @@ class App:
         sm=menu('Segment',self.segment_items); pose=tk.Menu(sm,tearoff=False); sm.add_cascade(label='Pose tools',menu=pose)
         for label,fn in [('Pose 1 to 2',lambda:self.copy_pose('start')),('Pose 2 to 1',lambda:self.copy_pose('end')),('Swap poses',self.swap_poses),('Reverse animation',self.reverse),('Swap colours',self.swap_colours),('Mirror horizontal',lambda:self.mirror('x',True)),('Mirror vertical',lambda:self.mirror('y',True))]: pose.add_command(label=label,command=fn)
         m=menu('Machine',[('Manage machine profiles…',self.manage_profiles),('Save current as profile and associate…',self.save_profile),('Update current profile',self.update_profile),(None,None),('Light groups…',self.light_groups),('Background settings…',self.background_settings)])
-        menu('View',[('Fit playfield',self.reset_view),('Zoom in',lambda:self.zoom_view(1.25)),('Zoom out',lambda:self.zoom_view(1/1.25)),('Toggle background',self.toggle_background),('Toggle shape overlay',lambda:(self.show_shape.set(not self.show_shape.get()),self.draw())),('Reset workspace layout',self.reset_layout)])
+        view_menu=menu('View',[('Fit playfield',self.reset_view),('Zoom in',lambda:self.zoom_view(1.25)),('Zoom out',lambda:self.zoom_view(1/1.25)),('Toggle background',self.toggle_background),('Toggle shape overlay',lambda:(self.show_shape.set(not self.show_shape.get()),self.draw())),('Save application preferences',self.save_preferences),('Reset workspace layout',self.reset_layout)])
+        view_menu.add_checkbutton(label='Project panel',variable=self.project_panel_visible,command=self.apply_project_panel_visibility)
         playback=menu('Playback',[('Play animation',self.play),('Play solo',self.play_solo),('Play selection',self.play_selection),('Play / pause',self.toggle_playback),('Pause',self.pause),('First frame',lambda:self.jump_frame(False)),('Last frame',lambda:self.jump_frame(True)),('Step backward one frame',lambda:self.step_frame(-1)),('Step forward one frame',lambda:self.step_frame(1)),('Stop / Edit',self.edit),(None,None),('Open YAML show…',self.open_show)])
         playback.add_checkbutton(label='Loop playback',variable=self.loop)
         speeds=tk.Menu(playback,tearoff=False); playback.add_cascade(label='Preview speed',menu=speeds)
         for speed in EXPORT_SPEEDS: speeds.add_radiobutton(label=f'{speed:g}×',variable=self.speed_var,value=f'{speed:g}×',command=self.change_speed)
         menu('Export',[('Export MPF show…',self.export),('Export and play show…',lambda:self.export(True)),('Output settings…',self.output_settings)])
-        help_menu=menu('Help',[('Tutorial / How to use ShowCreator (F1)',lambda:open_tutorial(self.root,ROOT/'TUTORIAL.txt')),('Keyboard shortcuts',lambda:messagebox.showinfo('Keyboard shortcuts','Ctrl+S: Save project\nCtrl+Z / Ctrl+Y: Undo / Redo\nSegment list: F2 rename, Ctrl+A, Ctrl+C, Ctrl+V\nCtrl+wheel: Zoom playfield\nWheel: Scale shape\nShift+wheel: Rotate shape')),('About',lambda:messagebox.showinfo('ShowCreator 4','ShowCreator 4 v0.32.17'))])
-        self.tips_var=tk.BooleanVar(value=True); help_menu.add_checkbutton(label='Hover tooltips',variable=self.tips_var,command=self.hover_help.toggle)
+        help_menu=menu('Help',[('Tutorial / How to use ShowCreator (F1)',lambda:open_tutorial(self.root,ROOT/'TUTORIAL.txt')),('Keyboard shortcuts',lambda:messagebox.showinfo('Keyboard shortcuts','Ctrl+S: Save project\nCtrl+Z / Ctrl+Y: Undo / Redo\nAnimation list: F2 rename, Enter open\nSegment list: F2 rename, Ctrl+A, Ctrl+C, Ctrl+V\nCtrl+wheel: Zoom playfield\nWheel: Scale shape\nShift+wheel: Rotate shape')),('About',lambda:messagebox.showinfo('ShowCreator 4','ShowCreator 4 v0.33.5'))])
+        self.tips_var=tk.BooleanVar(value=self.ui_prefs["hover_tooltips"]); help_menu.add_checkbutton(label='Hover tooltips',variable=self.tips_var,command=self.hover_help.toggle)
         self.root.bind('<F1>',lambda e:open_tutorial(self.root,ROOT/'TUTORIAL.txt'))
     def segment_context(self,event):
         if self.project.segments:
@@ -289,9 +308,10 @@ class App:
     def toggle_background(self):
         data=self.backgrounds.setdefault(self.view_identity(),{}); data['show']=not data.get('show',True); self.dirty=True; self.update_name(); self.draw()
     def reset_layout(self):
-        self.settings.pop('panel_widths',None)
-        for i,x in enumerate((225,781,1007)): self.horizontal.sash_place(i,x,0)
-        self.timeline_manual=False; self.fit_timeline()
+        self.settings.pop('panel_widths',None); self.navigator_widths.clear()
+        self.project_panel_visible.set(True); self.apply_project_panel_visibility(remember=False)
+        self.root.update_idletasks(); self.restore_widths()
+        self.timeline_manual=False; self.timeline_zoom.set("1×"); self.timeline_offset=0.; self.ruler_units.set("Both"); self.fit_timeline(); self.reset_view()
     def add_recent(self,p):
         if Path(p).suffix.lower()!='.json': return
         p=str(Path(p).resolve()); self.recent=[p]+[x for x in self.recent if x!=p][:9]
@@ -429,6 +449,14 @@ class App:
         times=self.pose_times(s); i=times.index(self.pose_choices[side]); target=times[max(0,min(len(times)-1,i+delta))]
         self.commit(); self.set_pose_choice(side,target)
 
+    def manage_effects(self):
+        self.commit(); s=self.selected()
+        if not s or s.locked: return
+        self.pause()
+        result=edit_effects(self.root,s.effects)
+        if result is not None and result!=s.effects:
+            self.checkpoint(); s.effects=result; self.edit()
+
     def manage_keyframes(self):
         self.commit(); s=self.selected()
         if not s or s.locked: return
@@ -552,19 +580,116 @@ class App:
         self.name_label.configure(text=trail)
         if hasattr(self,'machine_label'): self.machine_label.set('Machine: '+(self.project.machine or 'Custom monitor'))
         if hasattr(self,'project_label'): self.project_label.set('Project: '+name)
-        if hasattr(self,'animation_selector'):
-            self.animation_paths={}
-            for p in animation_files(self.workspace) if self.workspace else []:
-                label=p.stem if p.parent.name=='animations' and p.suffix.lower()=='.scset' else f'{p.stem} ({p.parent.name}/{p.name})'
-                while label in self.animation_paths: label+=' *'
-                self.animation_paths[label]=p
-            self.animation_selector.configure(values=list(self.animation_paths),state='readonly' if self.workspace else 'disabled')
-            self.animation_choice.set(next((label for label,p in self.animation_paths.items() if p.relative_to(self.workspace).as_posix()==self.project.current_set),animation))
-    def switch_animation(self,event=None):
-        p=self.animation_paths.get(self.animation_choice.get())
-        if p and str(p.relative_to(self.workspace)).replace('\\','/')!=self.project.current_set:
-            self.load_set('replace',p)
+        if hasattr(self,'animation_tree'): self.refresh_project_panel()
+    def build_project_panel(self,pane,left):
+        self.project_panel=ttk.Frame(pane,padding=5); self.project_panel_before=left
+        self._navigator_visible=False; self._navigator_signature=None; self._animation_cache={}; self.animation_paths={}
+        header=ttk.Frame(self.project_panel); header.pack(fill='x')
+        ttk.Label(header,text='PROJECT',style='Title.TLabel').pack(side='left')
+        hide=ttk.Button(header,text='‹',width=2,command=self.toggle_project_panel); hide.pack(side='right'); hide.hover_hint='Hide the project navigator.'
+        self.navigator_name=ttk.Label(self.project_panel,font=('TkDefaultFont',11,'bold'),wraplength=155); self.navigator_name.pack(anchor='w',pady=(6,2))
+        self.navigator_machine=ttk.Label(self.project_panel,wraplength=155); self.navigator_machine.pack(anchor='w')
+        self.navigator_stats=ttk.Label(self.project_panel,wraplength=155); self.navigator_stats.pack(anchor='w',pady=(2,4))
+        ttk.Button(self.project_panel,text='Project settings…',command=self.project_settings).pack(fill='x')
+        ttk.Separator(self.project_panel).pack(fill='x',pady=6)
+        ttk.Label(self.project_panel,text='ANIMATIONS',style='Title.TLabel').pack(anchor='w')
+        ttk.Button(self.project_panel,text='Animation library…',command=self.library_browser).pack(fill='x',pady=(2,0))
+        actions=ttk.Frame(self.project_panel); actions.pack(side='bottom',fill='x',pady=(4,0))
+        for i,(label,hint,fn) in enumerate([('+','Create and name a new animation.',self.new_set),('Copy','Duplicate current animation',self.duplicate_animation),('−','Delete current animation',self.delete_animation),('Save','Save current animation',self.save_animation)]):
+            button=ttk.Button(actions,text=label,command=fn,padding=3); button.grid(row=i//2,column=i%2,sticky='ew',padx=1,pady=1); button.hover_hint=hint
+        actions.columnconfigure((0,1),weight=1)
+        frame=ttk.Frame(self.project_panel); frame.pack(fill='both',expand=True,pady=3)
+        self.animation_tree=ttk.Treeview(frame,columns=('details',),show='tree headings',selectmode='browse',height=6)
+        self.animation_tree.heading('#0',text='Animation'); self.animation_tree.heading('details',text='Details')
+        self.animation_tree.column('#0',width=110,minwidth=65,stretch=True); self.animation_tree.column('details',width=86,minwidth=65,stretch=False)
+        scroll=ttk.Scrollbar(frame,orient='vertical',command=self.animation_tree.yview); scroll.pack(side='right',fill='y'); self.animation_tree.configure(yscrollcommand=scroll.set); self.animation_tree.pack(fill='both',expand=True)
+        self.animation_tree.hover_hint='Click an animation to open it. Double-click or F2 to rename; right-click for management.'
+        self.animation_tree.bind('<ButtonRelease-1>',self.navigator_click); self.animation_tree.bind('<Double-ButtonRelease-1>',self.navigator_rename); self.animation_tree.bind('<F2>',self.navigator_rename); self.animation_tree.bind('<Return>',self.navigator_click); self.animation_tree.bind('<Button-3>',self.navigator_context)
+        self.apply_project_panel_visibility(remember=False)
+    def navigator_active_id(self):
+        return next((key for key,p in self.animation_paths.items() if p is not None and self.workspace and p.relative_to(self.workspace).as_posix()==self.project.current_set),'draft')
+    def refresh_project_panel(self):
+        self.navigator_name.configure(text=self.project_name+(' *' if self.dirty else ''))
+        self.navigator_machine.configure(text='Machine: '+(self.project.machine or 'Custom monitor'))
+        files=animation_files(self.workspace) if self.workspace else []
+        self.navigator_stats.configure(text=f'{len(self.renderer.lights)} LEDs · {len(files)} saved animations · MPF')
+        paths={}; rows=[]; changed=self.set_baseline!=self.project.segments
+        active='draft'
+        for p in files:
+            key=p.relative_to(self.workspace).as_posix(); paths[key]=p
+            current=p.relative_to(self.workspace).as_posix()==self.project.current_set
+            if current:
+                active=key; segments=self.project.segments; info=(len(segments),schedule(segments)[1])
+            else:
+                try:
+                    st=p.stat(); stamp=(st.st_mtime_ns,st.st_size)
+                    cached=self._animation_cache.get(p)
+                    if not cached or cached[0]!=stamp:
+                        segments=load_component(p); cached=(stamp,(len(segments),schedule(segments)[1])); self._animation_cache[p]=cached
+                    info=cached[1]
+                except Exception: info=None
+            name=p.stem if p.parent.name=='animations' and p.suffix.lower()=='.scset' else f'{p.stem} ({p.parent.name}/{p.suffix[1:]})'
+            rows.append((key,name+(' *' if current and changed else ''),self.animation_details(info)))
+        self._animation_cache={p:v for p,v in self._animation_cache.items() if p in files}
+        if active=='draft':
+            paths['draft']=None; rows.insert(0,('draft','Untitled animation'+(' *' if changed else ''),self.animation_details((len(self.project.segments),schedule(self.project.segments)[1]))))
+        self.animation_paths=paths; signature=(str(self.workspace),tuple(rows),active)
+        tree=self.animation_tree
+        if signature!=self._navigator_signature:
+            tree.delete(*tree.get_children());
+            for key,name,details in rows: tree.insert('','end',iid=key,text=name,values=(details,))
+            self._navigator_signature=signature
+        if tree.selection()!=(active,): tree.selection_set(active); tree.focus(active); tree.see(active)
+    @staticmethod
+    def animation_details(info):
+        return f'{info[0]} seg · {info[1]*STEP_MS/1000:.2f}s' if info is not None else 'Unreadable'
+    def navigator_target(self,event):
+        if getattr(event,'keysym','') in ('F2','Return'): return self.animation_tree.focus()
+        return self.animation_tree.identify_row(event.y)
+    def navigator_switch(self,key):
+        if key not in self.animation_paths: return False
+        p=self.animation_paths[key]
+        if p is not None and key!=self.navigator_active_id(): self.load_set('replace',p)
         self.update_name()
+        return p is not None and self.workspace is not None and (self.workspace/self.project.current_set).resolve()==p.resolve()
+    def navigator_click(self,event):
+        self.navigator_switch(self.navigator_target(event))
+        return 'break'
+    def navigator_rename(self,event):
+        key=self.navigator_target(event)
+        if self.navigator_switch(key): self.rename_animation()
+        return 'break'
+    def navigator_context(self,event):
+        key=self.navigator_target(event)
+        if key not in self.animation_paths: return 'break'
+        menu=tk.Menu(self.root,tearoff=False)
+        def run(fn):
+            if key==self.navigator_active_id() or self.navigator_switch(key): fn()
+        if self.animation_paths[key] is not None:
+            for label,fn in [('Open',lambda:None),('Rename…',self.rename_animation),('Duplicate…',self.duplicate_animation),('Delete…',self.delete_animation),('Save animation',self.save_animation)]: menu.add_command(label=label,command=lambda fn=fn:run(fn))
+        else: menu.add_command(label='Save animation',command=lambda:run(self.save_animation))
+        try: menu.tk_popup(event.x_root,event.y_root)
+        finally: menu.grab_release()
+        return 'break'
+    def toggle_project_panel(self):
+        self.project_panel_visible.set(not self.project_panel_visible.get()); self.apply_project_panel_visibility()
+    def capture_navigator_widths(self):
+        key='shown' if self._navigator_visible else 'hidden'
+        self.navigator_widths[key]=[self.horizontal.sash_coord(i)[0] for i in range(len(self.horizontal.panes())-1)]
+    def apply_project_panel_visibility(self,remember=True):
+        visible=self.project_panel_visible.get()
+        if remember and visible==self._navigator_visible: return
+        if remember: self.capture_navigator_widths()
+        if visible and not self._navigator_visible:
+            self.horizontal.add(self.project_panel,before=self.project_panel_before,width=205,minsize=155,stretch='never')
+        elif not visible and self._navigator_visible: self.horizontal.forget(self.project_panel)
+        self._navigator_visible=visible
+        self.project_toggle.configure(text='Hide project' if visible else 'Show project')
+        if visible:
+            self.project_bar_label.pack_forget(); self.machine_bar_label.pack_forget()
+        else:
+            self.project_bar_label.pack(side='left',padx=(12,8)); self.machine_bar_label.pack(side='left',padx=8)
+        if remember: self.root.after_idle(self.restore_widths)
     def checkpoint(self):
         self.undo_stack.append((copy.deepcopy(self.project),self.index)); self.undo_stack=self.undo_stack[-100:]; self.redo_stack.clear(); self.dirty=True; self.update_name()
     def undo(self):
@@ -675,8 +800,9 @@ class App:
 
     def refresh(self):
         self.update_name(); self.updating=True; self.list.delete(0,'end')
-        for i,s in enumerate(self.project.segments): self.list.insert('end',f'{i+1:02}  {s.name}'+(' [locked]' if s.locked else '')+(' [off]' if not s.active else ''))
+        for i,s in enumerate(self.project.segments): self.list.insert('end',f'{i+1:02}  {s.name}'+(' [FX]' if any(e['enabled'] for e in s.effects) else '')+(' [locked]' if s.locked else '')+(' [off]' if not s.active else ''))
         s=self.selected(); self.refresh_keyframes(s)
+        self.effects_button.configure(text=f'Effects ({len(s.effects) if s else 0})…',state='normal' if s and not s.locked else 'disabled')
         if s:
             self.multi=[i for i in self.multi if 0<=i<len(self.project.segments)] if self.index in self.multi else [self.index]
             for i in self.multi: self.list.selection_set(i)
@@ -780,7 +906,7 @@ class App:
         if self.selected() and 0<=target<len(self.project.segments):
             self.commit(); self.multi=[target]; self.index=target; self.edit()
     def select(self,e):
-        if self.updating: return
+        if self.updating or self.shape_dialog is not None: return
         if not self.list.curselection():
             self.multi=[]; self.index=-1; self.edit(); return
         self.multi=list(self.list.curselection()); i=self.list.index('active')
@@ -803,9 +929,13 @@ class App:
         self.multi=list(indices); self.index=self.multi[0] if self.multi else -1; self.selection_anchor=max(0,self.index); self.edit()
 
     def restore_widths(self):
-        widths=self.settings.get('panel_widths')
-        if isinstance(widths,list) and len(widths)==3 and all(type(x) is int and x>0 for x in widths):
-            for i,x in enumerate(widths): self.horizontal.sash_place(i,x,0)
+        visible=self._navigator_visible; key='shown' if visible else 'hidden'; count=len(self.horizontal.panes())-1
+        widths=self.navigator_widths.get(key)
+        if not isinstance(widths,list) or len(widths)!=count or not all(type(x) is int and x>0 for x in widths):
+            old=self.settings.get('panel_widths')
+            if not isinstance(old,list) or len(old)!=3 or not all(type(x) is int and x>0 for x in old): old=[225,781,1007]
+            widths=[205]+[x+211 for x in old] if visible else old
+        for i,x in enumerate(widths): self.horizontal.sash_place(i,x,0)
     def refresh_shape_preview(self):
         seg=self.selected(); self.shape_button.configure(state='normal' if seg and not seg.locked else 'disabled')
         name=seg.image_name if seg else None
@@ -824,14 +954,25 @@ class App:
         return ImageTk.PhotoImage(bg)
 
     def close_shape_picker(self):
-        dialog=self.shape_dialog; self.shape_dialog=None; self.shape_canvas=None; self.thumbs=[]
+        dialog=self.shape_dialog; target=self.shape_target
+        # Keep the picker guard active during destruction/focus-out callbacks.
         if dialog is not None and dialog.winfo_exists(): dialog.destroy()
+        self.shape_dialog=None; self.shape_canvas=None; self.thumbs=[]; self.shape_target=None
+        if target is not None:
+            project,index,multi,anchor,choices,endpoint=target
+            if self.project is project and 0<=index<len(project.segments):
+                self.index=index; self.multi=list(multi); self.selection_anchor=anchor
+                self.pose_choices=dict(choices); self.endpoint.set(endpoint); self.key_segment_index=index
+                self.refresh(); self.list.focus_set()
 
     def open_shape_picker(self):
+        if self.shape_dialog is not None: self.shape_dialog.lift(); return
         seg=self.selected()
         if not seg or seg.locked: return
         self.commit()
-        if self.shape_dialog is not None: self.shape_dialog.lift(); return
+        seg=self.selected()
+        if not seg or seg.locked: return
+        self.shape_target=(self.project,self.index,self.selection_indices(),self.selection_anchor,dict(self.pose_choices),self.endpoint.get())
         self.shape_selected=seg.image_name
         dialog=self.shape_dialog=tk.Toplevel(self.root); dialog.title('Choose shape image'); dialog.geometry('480x460'); dialog.minsize(250,200); dialog.transient(self.root)
         panel=ttk.Frame(dialog,padding=8); panel.pack(fill='both',expand=True)
@@ -855,15 +996,20 @@ class App:
             c.create_rectangle(x+2,y+2,x+cell-2,y+60,fill='#b9d6ed' if name==self.shape_selected else '#dddddd',outline='#658cb1' if name==self.shape_selected else '#aaaaaa'); c.create_image(x+cell/2,y+21,image=photo); c.create_text(x+cell/2,y+49,text=Path(name).stem,font=('TkDefaultFont',8),width=max(10,int(cell-4)))
         c.configure(scrollregion=(0,0,width,math.ceil(len(self.shape_names)/cols)*62))
     def pick_shape(self,e):
-        i=int(self.shape_canvas.canvasy(e.y)//62)*self.shape_columns+min(self.shape_columns-1,int(e.x//self.shape_cell)); s=self.selected()
-        if s and not s.locked and 0<=i<len(self.shape_names):
+        if self.shape_canvas is None or self.shape_target is None: return
+        project,index,_,_,_,_=self.shape_target
+        if self.project is not project or not 0<=index<len(project.segments):
+            self.close_shape_picker(); return
+        i=int(self.shape_canvas.canvasy(e.y)//62)*self.shape_columns+min(self.shape_columns-1,int(e.x//self.shape_cell)); s=project.segments[index]
+        if not s.locked and 0<=i<len(self.shape_names):
             try:
                 name=self.shape_names[i]
                 if name!=s.image_name:
                     if self.workspace: name=copy_asset(shape_source(name,self.shape_dirs()),self.workspace/'shapes').name
-                    self.commit(); self.checkpoint(); self.selected().image_name=name; self.edit()
-                self.close_shape_picker()
-            except Exception as exc: messagebox.showerror('Shape error',str(exc),parent=self.shape_dialog)
+                    self.index=index; self.checkpoint(); s.image_name=name
+                    self.close_shape_picker(); self.edit()
+                else: self.close_shape_picker()
+            except Exception as exc: messagebox.showerror('Shape error',str(exc),parent=self.shape_dialog or self.root)
     def scroll_shapes(self,e):
         self.shape_canvas.yview_scroll(-1 if e.num==4 or (e.num!=5 and e.delta>0) else 1,'units'); return 'break'
     def refresh_quick_groups(self):
@@ -1082,9 +1228,9 @@ class App:
     def sync_view(self):
         identity=self.view_identity()
         if identity!=self.view_monitor:
-            self.view_monitor=identity; self.view_zoom=1.; self.view_pan=(0.,0.)
+            self.view_monitor=identity; self.view_pan=(0.,0.)
             self.background_key=None; self.background_image=None; self.background_cache=None
-            self.zoom_label.configure(text='Fit 100%')
+            self.zoom_label.configure(text=f'Fit {self.view_zoom*100:.0f}%')
     def reset_view(self):
         self.view_zoom=1.; self.view_pan=(0.,0.); self.draw()
     def zoom_view(self,factor,point=None):
@@ -1292,7 +1438,7 @@ class App:
                     if left<=x<=right:
                         side=next((side for side,value in self.pose_choices.items() if value==t),None) if i==self.index else None
                         c.create_polygon(x,y+5,x+5,y+11,x,y+17,x-5,y+11,fill=POSE_MARKERS.get(side,'#e3e8ef'),outline='#20252d')
-            c.create_text(8,y+11,anchor='w',text=f'{i+1:02}  {s.name[:14]}'+(' [lock]' if s.locked else '')+(' [off]' if not s.active else ''),fill='white' if s.active else '#a0a7b0')
+            c.create_text(8,y+11,anchor='w',text=f'{i+1:02}  {s.name[:14]}'+(' FX' if any(e['enabled'] for e in s.effects) else '')+(' [lock]' if s.locked else '')+(' [off]' if not s.active else ''),fill='white' if s.active else '#a0a7b0')
         x=xpos(self.frame+(self.solo_offset if self.solo_project is not None else 0))
         if left<=x<=right: c.create_line(x,0,x,height,fill='#ffcc75',width=2); ruler.create_line(x,0,x,32,fill='#ffcc75',width=2)
         if self.track_drag and self.track_drag['kind']=='reorder':
@@ -1447,16 +1593,26 @@ class App:
         return value if isinstance(value,str) and Path(value).is_dir() else str(fallback)
     def remember_folder(self,key,path):
         self.folders[key]=str(Path(path).resolve().parent)
+    def save_preferences(self):
+        if self.persist_settings(): self.status.set('Application preferences saved')
     def persist_settings(self):
+        self.capture_navigator_widths()
+        old=self.settings.get('panel_widths')
+        if 'hidden' not in self.navigator_widths and isinstance(old,list) and len(old)==3 and all(type(x) is int and x>0 for x in old): self.navigator_widths['hidden']=old[:]
         data={'colour_presets':self.presets,'machine_profiles':self.profiles,'last_machine':self.project.machine,'recent_projects':self.recent,'backgrounds':self.backgrounds,'metadata_defaults':self.metadata_defaults,'output_defaults':self.defaults,'folders':self.folders,'last_project':self.last_opened,
               'monitor':str(self.monitor_path()),'preview_speed':self.speed,'loop':self.loop.get(),
               'show_shape':self.show_shape.get(),'show_path':self.show_path.get(),
-              'panel_widths':[self.horizontal.sash_coord(i)[0] for i in range(3)],'geometry':self.root.geometry(),'maximized':self.root.state()=='zoomed'}
+              'hover_tooltips':self.hover_help.enabled,'timeline_zoom':self.timeline_zoom.get(),'ruler_units':self.ruler_units.get(),
+              'playfield_zoom':self.view_zoom,'playback_scope':self.playback_scope.get(),
+              'project_panel_visible':self.project_panel_visible.get(),'navigator_widths':self.navigator_widths,'geometry':self.root.geometry(),'maximized':self.root.state()=='zoomed'}
         try:
             self.settings_path.parent.mkdir(parents=True,exist_ok=True)
             tmp=self.settings_path.with_suffix('.tmp'); tmp.write_text(json.dumps(data,indent=2),encoding='utf-8'); tmp.replace(self.settings_path)
+            if self.timeline_manual: self.timeline_pref.write_text(json.dumps({'timeline_height':self.timeline_height}))
+            else: self.timeline_pref.unlink(missing_ok=True)
+            return True
         except OSError as exc:
-            messagebox.showerror('Settings could not be saved',str(exc),parent=self.root)
+            messagebox.showerror('Settings could not be saved',str(exc),parent=self.root); return False
     def start_recovery(self):
         try:
             if not self.recovery.acquire():
@@ -1513,11 +1669,6 @@ class App:
             if self.recovery_job is not None: self.root.after_cancel(self.recovery_job)
             self.recovery.release()
             self.persist_settings()
-            try:
-                self.timeline_pref.parent.mkdir(parents=True,exist_ok=True)
-                if self.timeline_manual: self.timeline_pref.write_text(json.dumps({'timeline_height':self.timeline_height}))
-                else: self.timeline_pref.unlink(missing_ok=True)
-            except OSError: pass
             self.root.destroy()
     def choose_project_machine(self,title):
         dialog=tk.Toplevel(self.root); dialog.title(title); dialog.transient(self.root); dialog.resizable(False,False)
@@ -1709,9 +1860,25 @@ class App:
         if answer is None: return False
         return self.save_animation() if answer else True
     def new_set(self):
-        self.commit()
+        if not self.workspace:
+            if not messagebox.askokcancel('New animation','Save the project first to create its animation library.',parent=self.root): return
+            self.save()
+            if not self.workspace or self.dirty: return
+        name=''
+        while True:
+            name=simpledialog.askstring('New animation','Animation name:',initialvalue=name,parent=self.root)
+            if name is None: return
+            try: new_animation_path(self.workspace,name)
+            except ValueError as exc:
+                messagebox.showerror('New animation',str(exc),parent=self.root); continue
+            break
         if not self.confirm_set(): return
-        self.pause(); self.undo_stack.clear(); self.redo_stack.clear(); self.project.segments=[]; self.project.current_set=''; self.set_baseline=[]; self.dirty=True; self.select_indices([]); self.refresh_switch_recovery()
+        try: target=create_named_animation(self.workspace,name)
+        except Exception as exc:
+            messagebox.showerror('New animation failed',str(exc),parent=self.root); return
+        self.pause(); self.undo_stack.clear(); self.redo_stack.clear()
+        self.project.segments=[]; self.project.current_set=target.relative_to(self.workspace).as_posix(); self.set_baseline=[]; self.dirty=True
+        self.select_indices([]); self.refresh_switch_recovery(); self.status.set('Created animation '+target.stem)
     def refresh_switch_recovery(self):
         # Replace the old animation snapshot immediately, rather than restoring discarded edits after a crash.
         if getattr(self,'recovery_enabled',False): self.autosave_now(False)
