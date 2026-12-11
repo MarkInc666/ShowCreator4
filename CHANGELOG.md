@@ -1,3 +1,31 @@
+## v0.33.9 — Dock dragging and title bar contrast
+
+- Capture the pointer during panel and tab dragging; handle motion and release at the toplevel as a fallback.
+- Defer workspace remapping while dragging and release capture on cancellation.
+- Use contrasting blue title bars and tabs, with a lighter active tab and a visible drag handle.
+- Add regression coverage for dragging through a queued layout refresh.
+
+## v0.33.8 — Drag-and-drop and tabbed docking
+
+- Replace positioning menus with draggable title bars and tabs, with blue docking indicators.
+- Dock any of the eight panels on any edge or group them as tabs; Timeline is no longer restricted to the top or bottom.
+- Persist the split tree, splitter ratios, active tabs and visibility; migrate existing column layouts.
+- Use a common widget parent and explicit positioning to avoid nested container stacking issues.
+- Preserve existing editor widgets and animation state. Floating windows and dockable Shape Library are deferred.
+- Add model and GUI docking regression tests.
+
+## v0.33.7 — Workspace panel visibility fix
+
+- Raise panel widgets above their docking columns so controls remain visible and interactive after startup and layout changes.
+- Add a GUI stacking regression test.
+
+## v0.33.6 — Configurable workspace
+- Independent visibility and menu-driven positioning for eight editor panels.
+- Separate Playback and Export Groups panels, resizable horizontal columns and vertical stacks.
+- Timeline docks above or below the workspace; persist panel positions, sizes and visibility in application preferences.
+- Preserve live widgets and editing state during layout changes; reset or show all panels from View.
+- Six new layout model regression tests.
+
 ## v0.33.5 — Advanced effect timing
 - Add per-effect start/end percentages and phase offsets.
 - Add Repeat and Ping-pong keyframe time remapping without changing segment duration.

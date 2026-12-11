@@ -31,3 +31,5 @@ desktop.ini
 *.tmp
 *.bak
 *.zip
+
+.venv-qt/

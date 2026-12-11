@@ -79,4 +79,15 @@ Click Play or step through frames to see the result. The editing handles still r
 Set Start and End percentages to restrict any effect to a portion of the segment. Outside the range it is inactive; abrupt transitions are possible. Set Phase offset to shift a cyclic effect (90 degrees = quarter cycle). Repeat replays the keyframed portion; Ping-pong alternates direction. Two passes means forward twice for Repeat, forward then backward for Ping-pong. Neither extends duration. Other effects keep independent timing. Reverse effect time mirrors the window.
 Effects are saved in projects, animations and segments, and rendered into ordinary MPF YAML commands. Reverse animation reverses effect time as well as keyframes.
 
-Project navigator: shows the project, machine, LED count and saved animation count. Click a saved animation to switch; use F2 or double-click to rename and right-click for management. Keyboard users can select a row and press Enter to open it. The details column shows segment count and scheduled duration (excluding any optional final output frame). An asterisk marks pending changes. Use + to name and create a new empty animation immediately, Copy to duplicate, − to delete, and Save to save the current animation. View > Project panel or the toolbar toggle hides/shows the navigator; each layout has independent saved sash positions. Project settings and the animation library are available in the navigator and menus.
+Project navigator: shows the project, machine, LED count and saved animation count. Click a saved animation to switch; use F2 or double-click to rename and right-click for management. Keyboard users can select a row and press Enter to open it. The details column shows segment count and scheduled duration (excluding any optional final output frame). An asterisk marks pending changes. Use + to name and create a new empty animation immediately, Copy to duplicate, − to delete, and Save to save the current animation. View > Project panel or the toolbar toggle hides/shows the navigator; the current docking layout is saved. Project settings and the animation library are available in the navigator and menus.
+
+
+CUSTOMIZE THE WORKSPACE
+View > Panels: hide/show individual panels or Show all panels.
+Drag a blue panel title bar to another panel. A blue indicator previews the destination.
+Drop near an edge to split left/right/above/below; drop in the centre to create tabs.
+Click a tab to select it; drag a tab out to move that panel independently.
+Drag splitters to preview a size change; release to apply. Timeline docks like other panels.
+Use the × button to hide the active panel. Restore it from View > Panels.
+View > Save application preferences saves the layout; normal exit also saves it.
+View > Reset workspace layout restores the default arrangement.

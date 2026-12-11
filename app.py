@@ -6,6 +6,8 @@ import copy, time, math, json, os, shutil
 from show_player import Show, ShowPlayer
 from recovery import RecoveryStore, INTERVAL_MS
 from effects_ui import edit_effects
+from panel_layout import DockLayout as PanelLayout, TITLES
+from docking_ui import DockSurface
 from help_ui import HoverHelp, open_tutorial, CHANNELS
 from workspace import create_workspace, copy_asset, collect_shapes, component_shape_dirs, used_shapes, shape_source, animation_files, animation_path, write_animation, managed_animation, change_animation_file, new_animation_path, create_named_animation
 import numpy as np
@@ -50,7 +52,7 @@ class App:
     def __init__(self,root):
         for folder in ('projects','animations','sets','segments','shapes'): (ROOT/folder).mkdir(exist_ok=True)
         self.root=root; root.title('ShowCreator 4 • Pinball lightshow studio'); root.geometry('1500x850'); root.minsize(1100,650)
-        self.settings_path=PREF_DIR/'settings.json'; self.settings=read_preferences(self.settings_path); self.ui_prefs=editor_preferences(self.settings); self.project_panel_visible=tk.BooleanVar(value=self.settings.get('project_panel_visible') is not False); self.navigator_widths=self.settings.get('navigator_widths',{}); self.navigator_widths=self.navigator_widths if isinstance(self.navigator_widths,dict) else {}
+        self.settings_path=PREF_DIR/'settings.json'; self.settings=read_preferences(self.settings_path); self.ui_prefs=editor_preferences(self.settings); self.project_panel_visible=tk.BooleanVar(value=self.settings.get('project_panel_visible') is not False); self.navigator_widths=self.settings.get('navigator_widths',{}); self.navigator_widths=self.navigator_widths if isinstance(self.navigator_widths,dict) else {}; self.panel_layout=PanelLayout(self.settings.get("panel_layout"),self.project_panel_visible.get()); self.panel_vars={k:tk.BooleanVar(value=k not in self.panel_layout.hidden) for k in TITLES}; self.project_panel_visible=self.panel_vars["project"]
         self.presets={k:v for k,v in self.settings.get('colour_presets',{}).items() if isinstance(v,list) and len(v)==4 and all(type(x) is int and 0<=x<=255 for x in v)} if isinstance(self.settings.get('colour_presets'),dict) else {}
         self.defaults=validated_defaults(self.settings.get('output_defaults'))
         self.folders=self.settings.get('folders',{}); self.folders=self.folders if isinstance(self.folders,dict) else {}
@@ -79,12 +81,13 @@ class App:
         self.speed=self.settings.get("preview_speed",1.0); self.speed=self.speed if self.speed in EXPORT_SPEEDS else 1.0; self.speed_var=tk.StringVar(value=f"{self.speed:g}×"); self.playhead=0.0; self.clock_at=0.0
         self.loop=tk.BooleanVar(value=self.settings.get("loop") is not False); self.show_shape=tk.BooleanVar(value=self.settings.get("show_shape") is not False); self.undo_stack=[]; self.redo_stack=[]
         self.shape_names=sorted(p.name for p in (ROOT/'shapes').glob('*.png')); self.thumbs=[]; self.vars={}; self.pose_vars={}
-        self.timeline_pref=Path(os.environ.get('APPDATA') or Path.home()/'.config')/'ShowCreator4'/'layout.json'
+        self.timeline_pref=PREF_DIR/'layout.json'
         self.timeline_manual=False; self.timeline_count=-1
         self.track_drag=None; self.timeline_offset=0.; self.timeline_zoom=tk.StringVar(value=self.ui_prefs["timeline_zoom"]); self.segment_clipboard=None; self.multi=[]; self.selection_anchor=0
         try:
             self.timeline_height=max(85,int(json.loads(self.timeline_pref.read_text())['timeline_height'])); self.timeline_manual=True
         except (OSError, ValueError, KeyError, TypeError): self.timeline_height=140
+        if isinstance(self.settings.get('panel_layout'),dict) and 'dock_tree' in self.settings['panel_layout']: self.timeline_manual=True
         self.backgrounds=self.settings.get('backgrounds',{})
         if not isinstance(self.backgrounds,dict): self.backgrounds={}
         if self.project.machine: self.backgrounds.setdefault('machine:'+self.project.machine,copy.deepcopy(self.profiles.get(self.project.machine,{}).get('background',{})))
@@ -127,14 +130,15 @@ class App:
         self.project_bar_label=ttk.Label(bar,textvariable=self.project_label,style='Title.TLabel'); self.machine_bar_label=ttk.Label(bar,textvariable=self.machine_label)
         self.project_toggle=ttk.Button(bar,text='Project panel',command=self.toggle_project_panel); self.project_toggle.pack(side='left',padx=4); self.project_toggle.hover_hint='Show or hide the project navigator.'
         self.status=tk.StringVar(); ttk.Label(bar,textvariable=self.status).pack(side='right')
-        self.vertical=tk.PanedWindow(self.root,orient='vertical',sashwidth=8,sashrelief='raised',showhandle=True,opaqueresize=True); self.vertical.pack(fill='both',expand=True,padx=6,pady=3)
-        pane=self.horizontal=tk.PanedWindow(self.vertical,orient='horizontal',sashwidth=6,showhandle=True,opaqueresize=True); self.vertical.add(pane,minsize=260,stretch='always')
+        pane=self.horizontal=self.vertical=ttk.Frame(self.root); pane.pack(fill='both',expand=True,padx=6,pady=3)
+        self.dock_surface=DockSurface(pane,self)
         left=ttk.Frame(pane,padding=5); center=ttk.Frame(pane); right=ttk.Frame(pane,padding=5); colours=ttk.Frame(pane,padding=5)
-        for widget,width,minimum in [(left,225,175),(right,550,510),(colours,220,190),(center,480,180)]: pane.add(widget,width=width,minsize=minimum,stretch='always' if widget==center else 'never')
+        self.panel_widgets={"segments":left,"properties":right,"colour":colours,"playfield":center}; self.panel_columns=[]
         self.build_project_panel(pane,left)
-        self.root.after_idle(self.restore_widths)
-        ttk.Label(left,text='SEGMENTS',style='Title.TLabel').pack(anchor='w')
-        transport=ttk.LabelFrame(left,text='Playback',padding=3); transport.pack(side='bottom',fill='x')
+        self.panel_widgets["project"]=self.project_panel
+        self.panel_header(left,"segments")
+        transport_outer=ttk.Frame(pane,padding=3); self.panel_widgets["playback"]=transport_outer; self.panel_header(transport_outer,"playback")
+        transport=ttk.Frame(transport_outer); transport.pack(fill="both",expand=True)
         controls=ttk.Frame(left); controls.pack(side='bottom',fill='x',pady=4)
         for i,(name,fn) in enumerate([('Add',self.add),('Load',lambda:self.load_set('choose')),('Duplicate',self.duplicate),('Remove',self.remove),('Move up',lambda:self.move(-1)),('Move down',lambda:self.move(1))]): ttk.Button(controls,text=name,command=fn).grid(row=i//2,column=i%2,sticky='ew',padx=1,pady=1)
         more=ttk.Menubutton(controls,text='Selection ▾'); sm=tk.Menu(more,tearoff=False); more.configure(menu=sm); more.grid(row=3,column=0,columnspan=2,sticky='ew')
@@ -143,6 +147,7 @@ class App:
         self.list=tk.Listbox(left,width=18,height=5,exportselection=False,selectmode='extended'); self.list.pack(fill='both',expand=True,pady=5); self.list.bind('<<ListboxSelect>>',self.select); self.list.bind('<Button-1>',self.select_click); self.list.bind('<Control-a>',self.select_all); self.list.bind('<Control-c>',lambda e:(self.copy_segment(),'break')[1]); self.list.bind('<Control-v>',lambda e:(self.paste_segment(),'break')[1]); self.list.bind('<Button-3>',self.segment_context); self.list.bind('<F2>',self.rename_segment); self.list.bind('<Double-Button-1>',self.rename_clicked); self.list.hover_hint='Select a segment; double-click or press F2 to rename it.'
         self.shape_dialog=None; self.shape_canvas=None; self.shape_selected=None; self.shape_target=None
         self.shape_scope=tk.StringVar(value='All shapes'); self.shape_preview_key=None; self.shape_preview_photo=None
+        self.panel_header(center,"playfield")
         self.name_label=ttk.Label(center,style="Title.TLabel"); self.name_label.pack(anchor="w",pady=(2,5))
         self.animation_paths={}
         view=ttk.Frame(center); view.pack(fill='x')
@@ -176,7 +181,7 @@ class App:
         ttk.Label(transport,text='Speed').grid(row=5,column=0,sticky='w'); speed_box=ttk.Combobox(transport,textvariable=self.speed_var,values=['0.25×','0.5×','0.75×','1×','1.5×','2×','3×','4×'],state='readonly',width=6); speed_box.grid(row=5,column=1,sticky='ew'); speed_box.bind('<<ComboboxSelected>>',self.change_speed)
         self.time_label=ttk.Label(transport); self.time_label.grid(row=6,column=0,columnspan=2,sticky='w'); self.scrub=ttk.Scale(transport,from_=0,to=1,command=self.scrubbed); self.scrub.grid(row=7,column=0,columnspan=2,sticky='ew')
         properties_header=ttk.Frame(right); properties_header.pack(fill='x',pady=(0,4))
-        ttk.Label(properties_header,text='SEGMENT PROPERTIES',style='Title.TLabel').pack(side='left')
+        self.panel_header(right,"properties",before=properties_header)
         self.lock_var=tk.BooleanVar()
         self.lock_label=ttk.Checkbutton(properties_header,text='Locked',variable=self.lock_var,command=lambda:self.toggle_lock(self.lock_var.get())); self.lock_label.pack(side='right')
         self.lock_label.hover_hint='Toggle editing protection for the selected segment(s).' 
@@ -227,8 +232,9 @@ class App:
             nxt=ttk.Button(picker,text='▶',width=2,command=lambda ep=side:self.step_pose(ep,1)); nxt.pack(side='right'); nxt.hover_hint='Select the next pose in this editor.'
             ttk.Radiobutton(panel,text='Edit on playfield',value=endpoint,variable=self.endpoint,command=self.edit).pack(anchor='w')
             store={}; self.pose_vars[endpoint.lower()]=store
-            for label,key in [('X (legacy px)','x'),('Y (legacy px)','y'),('Rotation °','rot'),('Scale X','sc_x'),('Scale Y','sc_y')]: entry(panel,label,key,store)
+            for label,key in [('X','x'),('Y','y'),('Rotation °','rot'),('Scale X','sc_x'),('Scale Y','sc_y')]: entry(panel,label,key,store)
         # The colour column can exceed the available height on smaller windows.
+        self.panel_header(colours,"colour")
         colour_scroll=ttk.Scrollbar(colours,orient='vertical')
         colour_scroll.pack(side='right',fill='y')
         colour_canvas=tk.Canvas(colours,highlightthickness=0,bg=style.lookup('TFrame','background'),yscrollcommand=colour_scroll.set)
@@ -238,12 +244,15 @@ class App:
         colours.bind('<Configure>',lambda e:colour_canvas.configure(scrollregion=colour_canvas.bbox('all')))
         colour_canvas.bind('<Configure>',lambda e:colour_canvas.itemconfigure(colour_window,width=e.width))
         self.colour_canvas=colour_canvas
-        ttk.Label(colours,text='COLOUR / OPACITY',style='Title.TLabel').pack(anchor='w',pady=(0,4))
         for endpoint in ('Start','End'):
             self.build_rgb(colours,endpoint.lower())
         swap_button=ttk.Button(colours,text='Swap colours',command=self.swap_colours); swap_button.pack(fill='x',pady=(4,0))
         swap_button.hover_hint='Swap RGBA between the two displayed poses without changing geometry or timing.'
-        self.quick_groups=ttk.LabelFrame(colours,text='Export groups',padding=3); self.quick_groups.pack(fill='x',pady=(8,0)); self.group_signature=None
+        groups=ttk.Frame(pane,padding=3); self.panel_widgets['groups']=groups; self.panel_header(groups,'groups')
+        group_scroll=ttk.Scrollbar(groups,orient='vertical'); group_scroll.pack(side='right',fill='y')
+        group_canvas=tk.Canvas(groups,highlightthickness=0,bg=style.lookup('TFrame','background'),yscrollcommand=group_scroll.set); group_canvas.pack(fill='both',expand=True); group_scroll.configure(command=group_canvas.yview)
+        self.quick_groups=ttk.Frame(group_canvas); group_window=group_canvas.create_window((0,0),window=self.quick_groups,anchor='nw')
+        self.quick_groups.bind('<Configure>',lambda e:group_canvas.configure(scrollregion=group_canvas.bbox('all'))); group_canvas.bind('<Configure>',lambda e:group_canvas.itemconfigure(group_window,width=e.width)); self.group_signature=None
         tools=ttk.Frame(right); tools.pack(fill='x',pady=3)
         for label,fn in [('1 → 2',lambda:self.copy_pose('start')),('2 → 1',lambda:self.copy_pose('end')),('Swap poses',self.swap_poses),('Reverse',self.reverse)]: ttk.Button(tools,text=label,command=fn).pack(side='left',padx=1)
         self.pose_tools=ttk.Menubutton(tools,text='Mirror ▾'); self.pose_tools.pack(side='right')
@@ -251,8 +260,8 @@ class App:
         for axis,label in [('x','Horizontal'),('y','Vertical')]:
             menu.add_command(label=f'Mirror selected pose — {label}',command=lambda a=axis:self.mirror(a,False))
             menu.add_command(label=f'Mirror entire segment — {label}',command=lambda a=axis:self.mirror(a,True))
-        timeline_panel=ttk.Frame(self.vertical); self.vertical.add(timeline_panel,minsize=85,height=self.timeline_height,stretch='never')
-        header=ttk.Frame(timeline_panel); header.pack(fill='x'); ttk.Label(header,text='TIMELINE',style='Title.TLabel').pack(side='left',padx=6); ttk.Button(header,text='Fit tracks',command=self.auto_fit_timeline).pack(side='right')
+        timeline_panel=ttk.Frame(self.vertical); self.panel_widgets['timeline']=timeline_panel; self.panel_header(timeline_panel,'timeline')
+        header=ttk.Frame(timeline_panel); header.pack(fill='x'); ttk.Button(header,text='Fit tracks',command=self.auto_fit_timeline).pack(side='right')
         ttk.Button(header,text='Paste',command=self.paste_segment).pack(side='right'); ttk.Button(header,text='Copy',command=self.copy_segment).pack(side='right')
         ttk.Label(header,text='Zoom').pack(side='right',padx=3); zoom=ttk.Combobox(header,textvariable=self.timeline_zoom,values=('1×','2×','4×','8×','16×'),width=5,state='readonly'); zoom.pack(side='right'); zoom.bind('<<ComboboxSelected>>',self.zoom_timeline)
         self.ruler_units=tk.StringVar(value=self.ui_prefs['ruler_units']); units=ttk.Combobox(header,textvariable=self.ruler_units,values=('Frames','Seconds','Both'),width=8,state='readonly'); units.pack(side='right',padx=3); units.bind('<<ComboboxSelected>>',lambda e:self.draw_timeline())
@@ -268,7 +277,8 @@ class App:
         self.scrub.hover_hint='Scrub through the animation preview frame by frame.'
         self.timeline.hover_hint=TIMELINE_HINT
         self.timeline_ruler.hover_hint='Click or drag the ruler to scrub, including the animation endpoint.'
-        self.timeline_drag=False; self.vertical.bind('<Button-1>',self.timeline_press,add='+'); self.vertical.bind('<ButtonRelease-1>',self.timeline_resize,add='+'); self.vertical.bind('<Double-Button-1>',self.timeline_double)
+        self.timeline_drag=False
+        self.rebuild_panels(capture=False)
         self.root.bind('<Control-z>',lambda e:self.undo()); self.root.bind('<Control-y>',lambda e:self.redo()); self.root.bind('<Control-s>',lambda e:self.save())
     def build_menus(self):
         bar=tk.Menu(self.root); self.root.configure(menu=bar)
@@ -287,13 +297,16 @@ class App:
         for label,fn in [('Pose 1 to 2',lambda:self.copy_pose('start')),('Pose 2 to 1',lambda:self.copy_pose('end')),('Swap poses',self.swap_poses),('Reverse animation',self.reverse),('Swap colours',self.swap_colours),('Mirror horizontal',lambda:self.mirror('x',True)),('Mirror vertical',lambda:self.mirror('y',True))]: pose.add_command(label=label,command=fn)
         m=menu('Machine',[('Manage machine profiles…',self.manage_profiles),('Save current as profile and associate…',self.save_profile),('Update current profile',self.update_profile),(None,None),('Light groups…',self.light_groups),('Background settings…',self.background_settings)])
         view_menu=menu('View',[('Fit playfield',self.reset_view),('Zoom in',lambda:self.zoom_view(1.25)),('Zoom out',lambda:self.zoom_view(1/1.25)),('Toggle background',self.toggle_background),('Toggle shape overlay',lambda:(self.show_shape.set(not self.show_shape.get()),self.draw())),('Save application preferences',self.save_preferences),('Reset workspace layout',self.reset_layout)])
-        view_menu.add_checkbutton(label='Project panel',variable=self.project_panel_visible,command=self.apply_project_panel_visibility)
+        panels=tk.Menu(view_menu,tearoff=False); view_menu.add_cascade(label='Panels',menu=panels)
+        for key,title in TITLES.items(): panels.add_checkbutton(label=title,variable=self.panel_vars[key],command=lambda k=key:self.set_panel_visibility(k))
+        panels.add_separator(); panels.add_command(label='Show all panels',command=self.show_all_panels)
+        view_menu.add_command(label='Shape library…',command=self.open_shape_picker)
         playback=menu('Playback',[('Play animation',self.play),('Play solo',self.play_solo),('Play selection',self.play_selection),('Play / pause',self.toggle_playback),('Pause',self.pause),('First frame',lambda:self.jump_frame(False)),('Last frame',lambda:self.jump_frame(True)),('Step backward one frame',lambda:self.step_frame(-1)),('Step forward one frame',lambda:self.step_frame(1)),('Stop / Edit',self.edit),(None,None),('Open YAML show…',self.open_show)])
         playback.add_checkbutton(label='Loop playback',variable=self.loop)
         speeds=tk.Menu(playback,tearoff=False); playback.add_cascade(label='Preview speed',menu=speeds)
         for speed in EXPORT_SPEEDS: speeds.add_radiobutton(label=f'{speed:g}×',variable=self.speed_var,value=f'{speed:g}×',command=self.change_speed)
         menu('Export',[('Export MPF show…',self.export),('Export and play show…',lambda:self.export(True)),('Output settings…',self.output_settings)])
-        help_menu=menu('Help',[('Tutorial / How to use ShowCreator (F1)',lambda:open_tutorial(self.root,ROOT/'TUTORIAL.txt')),('Keyboard shortcuts',lambda:messagebox.showinfo('Keyboard shortcuts','Ctrl+S: Save project\nCtrl+Z / Ctrl+Y: Undo / Redo\nAnimation list: F2 rename, Enter open\nSegment list: F2 rename, Ctrl+A, Ctrl+C, Ctrl+V\nCtrl+wheel: Zoom playfield\nWheel: Scale shape\nShift+wheel: Rotate shape')),('About',lambda:messagebox.showinfo('ShowCreator 4','ShowCreator 4 v0.33.5'))])
+        help_menu=menu('Help',[('Tutorial / How to use ShowCreator (F1)',lambda:open_tutorial(self.root,ROOT/'TUTORIAL.txt')),('Keyboard shortcuts',lambda:messagebox.showinfo('Keyboard shortcuts','Ctrl+S: Save project\nCtrl+Z / Ctrl+Y: Undo / Redo\nAnimation list: F2 rename, Enter open\nSegment list: F2 rename, Ctrl+A, Ctrl+C, Ctrl+V\nCtrl+wheel: Zoom playfield\nWheel: Scale shape\nShift+wheel: Rotate shape')),('About',lambda:messagebox.showinfo('ShowCreator 4','ShowCreator 4 v0.33.9'))])
         self.tips_var=tk.BooleanVar(value=self.ui_prefs["hover_tooltips"]); help_menu.add_checkbutton(label='Hover tooltips',variable=self.tips_var,command=self.hover_help.toggle)
         self.root.bind('<F1>',lambda e:open_tutorial(self.root,ROOT/'TUTORIAL.txt'))
     def segment_context(self,event):
@@ -309,8 +322,7 @@ class App:
         data=self.backgrounds.setdefault(self.view_identity(),{}); data['show']=not data.get('show',True); self.dirty=True; self.update_name(); self.draw()
     def reset_layout(self):
         self.settings.pop('panel_widths',None); self.navigator_widths.clear()
-        self.project_panel_visible.set(True); self.apply_project_panel_visibility(remember=False)
-        self.root.update_idletasks(); self.restore_widths()
+        self.panel_layout=PanelLayout(); self.rebuild_panels(capture=False)
         self.timeline_manual=False; self.timeline_zoom.set("1×"); self.timeline_offset=0.; self.ruler_units.set("Both"); self.fit_timeline(); self.reset_view()
     def add_recent(self,p):
         if Path(p).suffix.lower()!='.json': return
@@ -584,9 +596,7 @@ class App:
     def build_project_panel(self,pane,left):
         self.project_panel=ttk.Frame(pane,padding=5); self.project_panel_before=left
         self._navigator_visible=False; self._navigator_signature=None; self._animation_cache={}; self.animation_paths={}
-        header=ttk.Frame(self.project_panel); header.pack(fill='x')
-        ttk.Label(header,text='PROJECT',style='Title.TLabel').pack(side='left')
-        hide=ttk.Button(header,text='‹',width=2,command=self.toggle_project_panel); hide.pack(side='right'); hide.hover_hint='Hide the project navigator.'
+        self.panel_header(self.project_panel,'project')
         self.navigator_name=ttk.Label(self.project_panel,font=('TkDefaultFont',11,'bold'),wraplength=155); self.navigator_name.pack(anchor='w',pady=(6,2))
         self.navigator_machine=ttk.Label(self.project_panel,wraplength=155); self.navigator_machine.pack(anchor='w')
         self.navigator_stats=ttk.Label(self.project_panel,wraplength=155); self.navigator_stats.pack(anchor='w',pady=(2,4))
@@ -605,7 +615,6 @@ class App:
         scroll=ttk.Scrollbar(frame,orient='vertical',command=self.animation_tree.yview); scroll.pack(side='right',fill='y'); self.animation_tree.configure(yscrollcommand=scroll.set); self.animation_tree.pack(fill='both',expand=True)
         self.animation_tree.hover_hint='Click an animation to open it. Double-click or F2 to rename; right-click for management.'
         self.animation_tree.bind('<ButtonRelease-1>',self.navigator_click); self.animation_tree.bind('<Double-ButtonRelease-1>',self.navigator_rename); self.animation_tree.bind('<F2>',self.navigator_rename); self.animation_tree.bind('<Return>',self.navigator_click); self.animation_tree.bind('<Button-3>',self.navigator_context)
-        self.apply_project_panel_visibility(remember=False)
     def navigator_active_id(self):
         return next((key for key,p in self.animation_paths.items() if p is not None and self.workspace and p.relative_to(self.workspace).as_posix()==self.project.current_set),'draft')
     def refresh_project_panel(self):
@@ -671,25 +680,36 @@ class App:
         try: menu.tk_popup(event.x_root,event.y_root)
         finally: menu.grab_release()
         return 'break'
+    def panel_header(self,parent,key,before=None):
+        header=tk.Frame(parent,bg=DockSurface.BAR_BG); header.pack(fill='x',pady=(0,3),**({'before':before} if before else {}))
+        title=tk.Label(header,text='⠿  '+TITLES[key],bg=DockSurface.BAR_BG,fg=DockSurface.BAR_FG,anchor='w',padx=5,pady=3,font=('TkDefaultFont',9,'bold')); title.pack(side='left',fill='x',expand=True)
+        self.dock_surface.bind_drag(title,key); self.dock_surface.bind_drag(header,key)
+        title.hover_hint='Drag to an edge to split; drop in the centre to group as tabs.'
+        hide=ttk.Button(header,text='×',width=2,padding=1,command=lambda:self.hide_panel(key)); hide.pack(side='right'); hide.hover_hint='Hide this panel; restore from View → Panels.'
     def toggle_project_panel(self):
-        self.project_panel_visible.set(not self.project_panel_visible.get()); self.apply_project_panel_visibility()
-    def capture_navigator_widths(self):
-        key='shown' if self._navigator_visible else 'hidden'
-        self.navigator_widths[key]=[self.horizontal.sash_coord(i)[0] for i in range(len(self.horizontal.panes())-1)]
-    def apply_project_panel_visibility(self,remember=True):
-        visible=self.project_panel_visible.get()
-        if remember and visible==self._navigator_visible: return
-        if remember: self.capture_navigator_widths()
-        if visible and not self._navigator_visible:
-            self.horizontal.add(self.project_panel,before=self.project_panel_before,width=205,minsize=155,stretch='never')
-        elif not visible and self._navigator_visible: self.horizontal.forget(self.project_panel)
-        self._navigator_visible=visible
+        self.project_panel_visible.set(not self.project_panel_visible.get()); self.set_panel_visibility('project')
+    def hide_panel(self,key):
+        self.panel_vars[key].set(False); self.set_panel_visibility(key)
+    def set_panel_visibility(self,key):
+        if self.panel_vars[key].get():
+            self.panel_layout.hidden.discard(key); self.panel_layout.select(key)
+        else: self.panel_layout.hidden.add(key)
+        self.rebuild_panels()
+    def show_all_panels(self):
+        self.panel_layout.hidden.clear(); self.rebuild_panels()
+    def capture_panel_sizes(self):
+        # Split ratios are maintained directly by the docking surface.
+        pass
+    def rebuild_panels(self,capture=True):
+        self.dock_surface.render()
+        for key,var in self.panel_vars.items(): var.set(key not in self.panel_layout.hidden)
+        visible=self.panel_vars['project'].get(); self._navigator_visible=visible
         self.project_toggle.configure(text='Hide project' if visible else 'Show project')
         if visible:
             self.project_bar_label.pack_forget(); self.machine_bar_label.pack_forget()
         else:
             self.project_bar_label.pack(side='left',padx=(12,8)); self.machine_bar_label.pack(side='left',padx=8)
-        if remember: self.root.after_idle(self.restore_widths)
+        self.dock_surface.queue()
     def checkpoint(self):
         self.undo_stack.append((copy.deepcopy(self.project),self.index)); self.undo_stack=self.undo_stack[-100:]; self.redo_stack.clear(); self.dirty=True; self.update_name()
     def undo(self):
@@ -928,14 +948,6 @@ class App:
     def select_indices(self,indices):
         self.multi=list(indices); self.index=self.multi[0] if self.multi else -1; self.selection_anchor=max(0,self.index); self.edit()
 
-    def restore_widths(self):
-        visible=self._navigator_visible; key='shown' if visible else 'hidden'; count=len(self.horizontal.panes())-1
-        widths=self.navigator_widths.get(key)
-        if not isinstance(widths,list) or len(widths)!=count or not all(type(x) is int and x>0 for x in widths):
-            old=self.settings.get('panel_widths')
-            if not isinstance(old,list) or len(old)!=3 or not all(type(x) is int and x>0 for x in old): old=[225,781,1007]
-            widths=[205]+[x+211 for x in old] if visible else old
-        for i,x in enumerate(widths): self.horizontal.sash_place(i,x,0)
     def refresh_shape_preview(self):
         seg=self.selected(); self.shape_button.configure(state='normal' if seg and not seg.locked else 'disabled')
         name=seg.image_name if seg else None
@@ -1368,22 +1380,11 @@ class App:
         self.update_hover()
         total=frame_count(q); self.updating=True; self.scrub.configure(to=total); self.scrub.set(self.frame); self.updating=False; self.time_label.configure(text=f'{self.frame}/{total} fr\n{self.frame*STEP_MS/1000:.2f} / {total*STEP_MS/1000:.2f} s  •  '+((self.preview_scope or 'Playback') if self.preview else (self.pose_name(self.pose_choices[self.endpoint.get().lower()])+' pose'))); self.draw_timeline()
     def fit_timeline(self):
-        height=self.vertical.winfo_height()
-        if height<100: return
-        wanted=self.timeline_height if self.timeline_manual else min(300, max(105,60+22*len(self.project.segments)))
-        self.vertical.sash_place(0,0,max(260,height-8-min(wanted,max(85,height-268))))
+        if not self.timeline_manual:
+            self.dock_surface.fit_timeline(min(300,max(105,60+22*len(self.project.segments))))
         self.root.after_idle(self.reveal_track)
     def auto_fit_timeline(self):
-        self.timeline_manual=False
-        self.fit_timeline()
-    def timeline_double(self,e):
-        if self.vertical.identify(e.x,e.y): self.timeline_drag=False; self.auto_fit_timeline(); return 'break'
-    def timeline_press(self,e):
-        self.timeline_drag=bool(self.vertical.identify(e.x,e.y))
-    def timeline_resize(self,e):
-        if self.timeline_drag:
-            self.timeline_manual=True; self.timeline_height=max(85,self.vertical.winfo_height()-self.vertical.sash_coord(0)[1]-8)
-        self.timeline_drag=False
+        self.timeline_manual=False; self.fit_timeline()
     def timeline_wheel(self,e):
         direction=-1 if getattr(e,'num',None)==4 or getattr(e,'delta',0)>0 else 1
         self.timeline.yview_scroll(direction*3,'units'); return 'break'
@@ -1596,15 +1597,13 @@ class App:
     def save_preferences(self):
         if self.persist_settings(): self.status.set('Application preferences saved')
     def persist_settings(self):
-        self.capture_navigator_widths()
-        old=self.settings.get('panel_widths')
-        if 'hidden' not in self.navigator_widths and isinstance(old,list) and len(old)==3 and all(type(x) is int and x>0 for x in old): self.navigator_widths['hidden']=old[:]
+        self.capture_panel_sizes()
         data={'colour_presets':self.presets,'machine_profiles':self.profiles,'last_machine':self.project.machine,'recent_projects':self.recent,'backgrounds':self.backgrounds,'metadata_defaults':self.metadata_defaults,'output_defaults':self.defaults,'folders':self.folders,'last_project':self.last_opened,
               'monitor':str(self.monitor_path()),'preview_speed':self.speed,'loop':self.loop.get(),
               'show_shape':self.show_shape.get(),'show_path':self.show_path.get(),
               'hover_tooltips':self.hover_help.enabled,'timeline_zoom':self.timeline_zoom.get(),'ruler_units':self.ruler_units.get(),
               'playfield_zoom':self.view_zoom,'playback_scope':self.playback_scope.get(),
-              'project_panel_visible':self.project_panel_visible.get(),'navigator_widths':self.navigator_widths,'geometry':self.root.geometry(),'maximized':self.root.state()=='zoomed'}
+              'project_panel_visible':self.project_panel_visible.get(),'panel_layout':self.panel_layout.dump(),'geometry':self.root.geometry(),'maximized':self.root.state()=='zoomed'}
         try:
             self.settings_path.parent.mkdir(parents=True,exist_ok=True)
             tmp=self.settings_path.with_suffix('.tmp'); tmp.write_text(json.dumps(data,indent=2),encoding='utf-8'); tmp.replace(self.settings_path)

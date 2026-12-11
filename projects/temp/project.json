@@ -1,56 +1,256 @@
 {
   "segments": [
     {
-      "name": "Segment 1",
+      "name": "Segment 1: white_circle_solid",
       "image_name": "white_circle_solid.png",
       "active": true,
       "delaysteps": 0,
-      "duration": 3003,
+      "duration": 1023,
       "startOn": false,
       "EndOn": false,
       "followprevious": false,
       "start": {
-        "x": -38.461,
-        "y": 58.974,
+        "x": 192.0,
+        "y": 589.0,
         "rot": 0.0,
-        "sc_x": 1.0,
-        "sc_y": 1.0,
-        "cl_r": 0,
-        "cl_g": 0,
-        "cl_b": 255,
-        "cl_a": 255
+        "sc_x": 0.149999917,
+        "sc_y": 0.149999917,
+        "cl_r": 75.0,
+        "cl_g": 0.0,
+        "cl_b": 0.0,
+        "cl_a": 255.0
       },
       "end": {
-        "x": 407.694,
-        "y": 683.333,
+        "x": 208.0,
+        "y": 359.0,
         "rot": 0.0,
-        "sc_x": 1.0,
-        "sc_y": 1.0,
-        "cl_r": 255,
-        "cl_g": 0,
-        "cl_b": 0,
-        "cl_a": 255
+        "sc_x": 2.75,
+        "sc_y": 2.75,
+        "cl_r": 252.0,
+        "cl_g": 3.0,
+        "cl_b": 3.0,
+        "cl_a": 255.0
       },
       "easing": "Linear",
       "locked": false,
       "keyframes": [],
-      "effects": [
-        {
-          "type": "Colour cycle",
-          "enabled": true,
-          "reversed": false,
-          "turns": 1.0,
-          "hue": 0.0,
-          "saturation": 100.0
-        },
-        {
-          "type": "Horizontal oscillation",
-          "enabled": true,
-          "reversed": false,
-          "cycles": 2.0,
-          "distance": 50.0
-        }
-      ]
+      "effects": []
+    },
+    {
+      "name": "Segment 2: white_circle_solid",
+      "image_name": "white_circle_solid.png",
+      "active": true,
+      "delaysteps": 0,
+      "duration": 1023,
+      "startOn": false,
+      "EndOn": false,
+      "followprevious": true,
+      "start": {
+        "x": 192.0,
+        "y": 589.0,
+        "rot": 0.0,
+        "sc_x": 0.149999917,
+        "sc_y": 0.149999917,
+        "cl_r": 97.0,
+        "cl_g": 44.0,
+        "cl_b": 41.0,
+        "cl_a": 255.0
+      },
+      "end": {
+        "x": 207.0,
+        "y": 359.0,
+        "rot": 0.0,
+        "sc_x": 2.74999952,
+        "sc_y": 2.74999952,
+        "cl_r": 255.0,
+        "cl_g": 131.0,
+        "cl_b": 132.0,
+        "cl_a": 255.0
+      },
+      "easing": "Linear",
+      "locked": false,
+      "keyframes": [],
+      "effects": []
+    },
+    {
+      "name": "Segment 3: white_circle_solid",
+      "image_name": "white_circle_solid.png",
+      "active": true,
+      "delaysteps": 0,
+      "duration": 1023,
+      "startOn": false,
+      "EndOn": false,
+      "followprevious": true,
+      "start": {
+        "x": 192.0,
+        "y": 589.0,
+        "rot": 0.0,
+        "sc_x": 0.149999917,
+        "sc_y": 0.149999917,
+        "cl_r": 0.0,
+        "cl_g": 79.0,
+        "cl_b": 0.0,
+        "cl_a": 255.0
+      },
+      "end": {
+        "x": 207.0,
+        "y": 359.0,
+        "rot": 0.0,
+        "sc_x": 2.74999952,
+        "sc_y": 2.74999952,
+        "cl_r": 0.0,
+        "cl_g": 217.0,
+        "cl_b": 42.0,
+        "cl_a": 255.0
+      },
+      "easing": "Linear",
+      "locked": false,
+      "keyframes": [],
+      "effects": []
+    },
+    {
+      "name": "Segment 4: white_circle_solid",
+      "image_name": "white_circle_solid.png",
+      "active": true,
+      "delaysteps": 0,
+      "duration": 1023,
+      "startOn": false,
+      "EndOn": false,
+      "followprevious": true,
+      "start": {
+        "x": 192.0,
+        "y": 589.0,
+        "rot": 0.0,
+        "sc_x": 0.149999917,
+        "sc_y": 0.149999917,
+        "cl_r": 59.0,
+        "cl_g": 0.0,
+        "cl_b": 112.0,
+        "cl_a": 255.0
+      },
+      "end": {
+        "x": 207.0,
+        "y": 359.0,
+        "rot": 0.0,
+        "sc_x": 2.74999952,
+        "sc_y": 2.74999952,
+        "cl_r": 179.0,
+        "cl_g": 46.0,
+        "cl_b": 253.0,
+        "cl_a": 255.0
+      },
+      "easing": "Linear",
+      "locked": false,
+      "keyframes": [],
+      "effects": []
+    },
+    {
+      "name": "Segment 5: white_circle_solid",
+      "image_name": "white_circle_solid.png",
+      "active": true,
+      "delaysteps": 0,
+      "duration": 1023,
+      "startOn": false,
+      "EndOn": false,
+      "followprevious": true,
+      "start": {
+        "x": 192.0,
+        "y": 589.0,
+        "rot": 0.0,
+        "sc_x": 0.149999917,
+        "sc_y": 0.149999917,
+        "cl_r": 0.0,
+        "cl_g": 0.0,
+        "cl_b": 86.0,
+        "cl_a": 255.0
+      },
+      "end": {
+        "x": 207.0,
+        "y": 359.0,
+        "rot": 0.0,
+        "sc_x": 2.74999952,
+        "sc_y": 2.74999952,
+        "cl_r": 20.0,
+        "cl_g": 20.0,
+        "cl_b": 219.0,
+        "cl_a": 255.0
+      },
+      "easing": "Linear",
+      "locked": false,
+      "keyframes": [],
+      "effects": []
+    },
+    {
+      "name": "Segment 6: white_circle_solid",
+      "image_name": "white_circle_solid.png",
+      "active": true,
+      "delaysteps": 0,
+      "duration": 1023,
+      "startOn": false,
+      "EndOn": false,
+      "followprevious": true,
+      "start": {
+        "x": 192.0,
+        "y": 589.0,
+        "rot": 0.0,
+        "sc_x": 0.149999917,
+        "sc_y": 0.149999917,
+        "cl_r": 106.0,
+        "cl_g": 39.0,
+        "cl_b": 0.0,
+        "cl_a": 255.0
+      },
+      "end": {
+        "x": 207.0,
+        "y": 359.0,
+        "rot": 0.0,
+        "sc_x": 2.74999952,
+        "sc_y": 2.74999952,
+        "cl_r": 249.0,
+        "cl_g": 129.0,
+        "cl_b": 0.0,
+        "cl_a": 255.0
+      },
+      "easing": "Linear",
+      "locked": false,
+      "keyframes": [],
+      "effects": []
+    },
+    {
+      "name": "Segment 7: white_circle_solid",
+      "image_name": "white_circle_solid.png",
+      "active": true,
+      "delaysteps": 0,
+      "duration": 1023,
+      "startOn": false,
+      "EndOn": false,
+      "followprevious": true,
+      "start": {
+        "x": 193.0,
+        "y": 590.0,
+        "rot": 0.0,
+        "sc_x": 0.149999917,
+        "sc_y": 0.149999917,
+        "cl_r": 92.0,
+        "cl_g": 82.0,
+        "cl_b": 0.0,
+        "cl_a": 255.0
+      },
+      "end": {
+        "x": 207.0,
+        "y": 359.0,
+        "rot": 0.0,
+        "sc_x": 2.74999952,
+        "sc_y": 2.74999952,
+        "cl_r": 255.0,
+        "cl_g": 255.0,
+        "cl_b": 0.0,
+        "cl_a": 255.0
+      },
+      "easing": "Linear",
+      "locked": false,
+      "keyframes": [],
+      "effects": []
     }
   ],
   "monitor": "monitors/monitor_combined.yaml",
@@ -94,5 +294,5 @@
   },
   "workspace": true,
   "background": {},
-  "current_set": "animations/More Effects.scset"
+  "current_set": "animations/holiday doors.scset"
 }
